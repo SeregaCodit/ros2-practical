@@ -42,10 +42,12 @@ public:
             );
 
         params_ = param_listener_->get_params();
+        
+        const auto sensor_qos = rclcpp::SensorDataQoS();
 
         battery_state_sub_ = create_subscription<BatteryState>(
             "battery_state_topic", // define real name with remapping
-            rclcpp::QoS(10),
+            sensor_qos,
             [this](const BatteryState &msg){
 
                 battery_state_msg_ = msg;
@@ -55,7 +57,7 @@ public:
 
         range_sensor_sub_ = create_subscription<Range>(
             "range_sensor_topic",
-            rclcpp::QoS(10),
+            sensor_qos,
             [this](const Range &msg){
                 range_sensor_msg_ = msg;
                 has_range_state_ = true;

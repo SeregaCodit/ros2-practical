@@ -3,6 +3,7 @@ import math
 import adafruit_vl53l0x
 
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import Range
 from adafruit_extended_bus import ExtendedI2C
@@ -29,7 +30,7 @@ class VL53L0X(Node):
         self._publisher = self.create_publisher(
             Range,
             TOPIC_NAME,
-            10
+            qos_profile_sensor_data
         )
 
         self._pub_timer = self.create_timer(
