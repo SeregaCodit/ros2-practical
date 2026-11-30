@@ -95,7 +95,6 @@ def generate_launch_description():
                     remappings=[
                         ("ups_battery_state", remaps.battery_state)
                     ],
-                    parameters=[params],
                     output="screen"
                 ),
 

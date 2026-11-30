@@ -26,8 +26,3 @@
   ros__parameters:
     publish_rate_hz: 10
     frame_id: "tof_link"
-
-/**/hardware/sensors/battery:
-  ros__parameters:
-    msg_timeout_s: 3.0
-    watchdog_period_s: 0.5
