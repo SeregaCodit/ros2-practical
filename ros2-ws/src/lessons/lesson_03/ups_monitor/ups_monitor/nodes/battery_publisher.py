@@ -6,9 +6,9 @@ from sensor_msgs.msg import BatteryState
 
 from ups_monitor.core.interfaces.ibattery_reader import IBatteryStatus
 from ..infrastructure.ups_hat_b_ina219 import UpsHatBIna219
+from rclpy.qos import qos_profile_sensor_data
 
-
-TOPIC_NAME = "/robot/diagnostics/ups_battery_state"
+TOPIC_NAME = "ups_battery_state"
 FRAME_ID = "base_link"
 I2C_BUS = 1
 
@@ -19,7 +19,7 @@ class BatteryStatePublisher(Node):
 
         self._battery_reader = battery_reader
 
-        self._publisher = self.create_publisher(BatteryState, TOPIC_NAME, 10)
+        self._publisher = self.create_publisher(BatteryState, TOPIC_NAME, qos_profile_sensor_data)
         self._timer = self.create_timer(1.0, self.callback)
         self.get_logger().info("INITIALIZED")
 

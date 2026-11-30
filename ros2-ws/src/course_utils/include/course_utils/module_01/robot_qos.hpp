@@ -1,0 +1,46 @@
+#pragma once
+
+#include <chrono>
+#include <rclcpp/qos.hpp>
+
+namespace robot_qos{
+
+    inline rclcpp::QoS arming_state_qos(){
+        return rclcpp::QoS(rclcpp::KeepLast(1))
+        .reliable()
+        .transient_local()
+        .liveliness(
+            RMW_QOS_POLICY_LIVELINESS_AUTOMATIC
+        )
+        .liveliness_lease_duration(
+            std::chrono::seconds(2)
+        );
+    }
+
+    inline rclcpp::QoS button_pressed_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(5) 
+        )
+        .reliable()
+        .durability_volatile()
+        .deadline(std::chrono::milliseconds(300));
+    }
+
+    inline rclcpp::QoS set_led_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(2)
+        )
+        .reliable()
+        .durability_volatile();
+    }
+
+    inline rclcpp::QoS button_adapter_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(5)
+        )
+        .reliable()
+        // if the server or the service is started later,
+        // they will ignore previous adapter messages
+        .durability_volatile();
+    }
+} // namespace robot_qos
