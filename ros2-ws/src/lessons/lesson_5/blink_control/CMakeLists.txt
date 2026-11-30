@@ -52,6 +52,7 @@ target_link_libraries(blink_action_client
   rclcpp_action::rclcpp_action
   std_msgs::std_msgs
   system_interfaces::system_interfaces
+  course_utils::course_utils
   action_client_params
 )
 

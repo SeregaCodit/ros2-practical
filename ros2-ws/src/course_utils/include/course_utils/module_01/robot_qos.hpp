@@ -33,4 +33,14 @@ namespace robot_qos{
         .reliable()
         .durability_volatile();
     }
+
+    inline rclcpp::QoS button_adapter_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(1)
+        )
+        .reliable()
+        // if the server or the service is started later,
+        // they will ignore previous adapter messages
+        .durability_volatile();
+    }
 } // namespace robot_qos

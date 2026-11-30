@@ -1,4 +1,5 @@
 #include "blink_control/blink_action_client.hpp"
+#include <course_utils/module_01/robot_qos.hpp>
 
 
 namespace blink_control {
@@ -19,7 +20,7 @@ ActionClient::ActionClient(
     // interfaces
     event_sub_ = create_subscription<std_msgs::msg::Bool>(
         "trigger_topic",
-        10,
+        robot_qos::button_adapter_qos(),
         std::bind(&ActionClient::on_short_single_press, this, _1)
     );
 

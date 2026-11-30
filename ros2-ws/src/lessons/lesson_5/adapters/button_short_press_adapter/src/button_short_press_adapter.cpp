@@ -30,7 +30,7 @@ ButtonShortPressAdapter::ButtonShortPressAdapter()
 
     short_press_publisher_ = create_publisher<std_msgs::msg::Bool>(
         "short_press",
-        rclcpp::QoS(10)
+        robot_qos::button_adapter_qos()
     );
 
     RCLCPP_INFO(

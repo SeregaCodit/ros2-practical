@@ -47,9 +47,10 @@ public:
             sub_options
         );
 
+        
         long_press_publisher_ = create_publisher<std_msgs::msg::Bool>(
             "long_press",
-            rclcpp::QoS(10)
+            robot_qos::button_adapter_qos()
         );
 
         RCLCPP_INFO(get_logger(), "INITIALIZED");
