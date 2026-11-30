@@ -22,9 +22,10 @@ ActionServer::ActionServer(
 {
 
     // topics
+    const auto line_qos = robot_qos::set_led_qos();
     gpio_line_pub_ = create_publisher<std_msgs::msg::Bool>(
         "set_blue_led",
-        10
+        line_qos
     );
 
     set_line(false);

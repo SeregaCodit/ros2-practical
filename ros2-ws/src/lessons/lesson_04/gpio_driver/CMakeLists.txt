@@ -30,6 +30,7 @@ target_link_libraries(led_node PRIVATE
   rclcpp::rclcpp
   std_msgs::std_msgs
   PkgConfig::GPIOD_CXX
+  course_utils::course_utils
   led_parameters
 )
 

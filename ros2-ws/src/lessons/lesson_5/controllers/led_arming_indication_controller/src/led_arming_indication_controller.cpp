@@ -72,14 +72,16 @@ public:
         );
 
         // PUBLISH TO LED DRIVERS
+        const auto set_led_qos = robot_qos::set_led_qos();
+
         green_led_publisher_ = create_publisher<Bool>(
             "set_green_led",
-            rclcpp::QoS(10)
+            set_led_qos
         );
 
         red_led_publisher_ = create_publisher<Bool>(
             "set_red_led",
-            rclcpp::QoS(10)
+            set_led_qos
         );
 
         timer_ = create_wall_timer(

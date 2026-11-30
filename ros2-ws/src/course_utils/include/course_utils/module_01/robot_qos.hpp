@@ -26,4 +26,11 @@ namespace robot_qos{
         .deadline(std::chrono::milliseconds(300));
     }
 
+    inline rclcpp::QoS set_led_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(2)
+        )
+        .reliable()
+        .durability_volatile();
+    }
 } // namespace robot_qos

@@ -8,6 +8,7 @@
 #include <chrono>
 
 #include "gpio_driver/led_parameters.hpp"
+#include <course_utils/module_01/robot_qos.hpp>
 
 using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
@@ -40,12 +41,14 @@ public:
             ).do_request()
         );
 
+        const auto line_qos = robot_qos::set_led_qos();
+
         subscription_ = create_subscription<std_msgs::msg::Bool>(
             // best practice - is giving relative names. 
             //It allows to use remapping in launch files and simple reusing node
             "set_line", 
             
-            rclcpp::QoS(10),
+            line_qos,
             [this](std_msgs::msg::Bool::SharedPtr msg){
                 last_signal_at = Clock::now();
 
