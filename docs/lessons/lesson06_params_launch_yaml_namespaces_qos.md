@@ -368,3 +368,5 @@ Make a single sourse of `QoS` profiles - [commit](https://github.com/SeregaCodit
 |topic| policies| description | commit|
 |---|---|---|---|
 |hardware/button/pressed|rclcpp::KeepLast(5)<br>reliable<br>durability_volatile<br>deadline(std::chrono::milliseconds(300))|in this case subscribercies callbacks implemented just warning. Real implementation needs state reset| [commit](https://github.com/SeregaCodit/ros2-practical/pull/10/changes/611b6d65e50fa47cea19c61a804ebe96ae78123d)|
+|hardware/gpio/*_led/set|rclcpp::KeepLast(5)<br>reliable<br>durability_volatile|Multiple instances of the same node use the same topic| [commit](https://github.com/SeregaCodit/ros2-practical/pull/10/changes/97b46d7fd0899fbd38cf0a0f208ab4e3d28c62bc)|
+
