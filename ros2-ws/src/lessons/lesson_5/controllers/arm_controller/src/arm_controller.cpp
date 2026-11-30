@@ -13,7 +13,7 @@
 #include "system_interfaces/msg/arming_state.hpp"
 
 #include "arm_controller/params.hpp"
-#include "arm_controller/arm_controller_params.hpp"
+
 #include <course_utils/module_01/robot_qos.hpp>
 
 
@@ -28,12 +28,6 @@ public:
     ArmController()
     : Node("arm_controller")
     {   
-        param_listener_ = 
-            std::make_shared<arm_controller_parameters::ParamListener>(
-                get_node_parameters_interface()
-            );
-        
-        const auto params = param_listener_->get_params();
 
         state_.stamp = now();
         state_.revision = 0;
@@ -215,8 +209,6 @@ private:
 
         }
     }
-    std::shared_ptr<arm_controller_parameters::ParamListener> param_listener_;
-
     rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr toggle_state_sub_;
 
     rclcpp::Publisher<system_interfaces::msg::ArmingState>::SharedPtr arming_state_pub_;

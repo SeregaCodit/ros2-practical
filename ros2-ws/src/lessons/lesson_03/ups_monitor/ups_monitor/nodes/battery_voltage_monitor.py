@@ -5,6 +5,7 @@ import math
 from rclpy.node import Node
 from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import BatteryState
+from rclpy.qos import qos_profile_sensor_data
 
 from ..core.interfaces.ibattery import IBattery
 from ..infrastructure.liion_18650 import LiIon18650
@@ -33,10 +34,15 @@ class BatteryVoltageMonitor(Node):
         self._telemetry_timed_out = False
         self._msg_timeout_sec = self._params.msg_timeout_s
 
-        self.suscription = self.create_subscription(BatteryState, TOPIC_NAME, self.callback, 10)
+        self.suscription = self.create_subscription(
+            BatteryState,
+            TOPIC_NAME,
+            self.callback,
+            qos_profile_sensor_data
+        )
 
         self._watchdog_timer = self.create_timer(
-            self._params.msg_timeout_s,
+            self._params.watchdog_period_s,
             self.__check_telemetry,
         )
 

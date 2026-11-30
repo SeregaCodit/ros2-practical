@@ -36,7 +36,7 @@ namespace robot_qos{
 
     inline rclcpp::QoS button_adapter_qos(){
         return rclcpp::QoS(
-            rclcpp::KeepLast(1)
+            rclcpp::KeepLast(5)
         )
         .reliable()
         // if the server or the service is started later,
