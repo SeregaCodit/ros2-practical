@@ -369,4 +369,5 @@ Make a single sourse of `QoS` profiles - [commit](https://github.com/SeregaCodit
 |---|---|---|---|
 |hardware/button/pressed|rclcpp::KeepLast(5)<br>reliable<br>durability_volatile<br>deadline(std::chrono::milliseconds(300))|in this case subscribercies callbacks implemented just warning. Real implementation needs state reset| [commit](https://github.com/SeregaCodit/ros2-practical/pull/10/changes/611b6d65e50fa47cea19c61a804ebe96ae78123d)|
 |hardware/gpio/*_led/set|rclcpp::KeepLast(5)<br>reliable<br>durability_volatile|Multiple instances of the same node use the same topic| [commit](https://github.com/SeregaCodit/ros2-practical/pull/10/changes/97b46d7fd0899fbd38cf0a0f208ab4e3d28c62bc)|
-
+|hardware/sensors/*|SensorData standart QoS profile| Python and cpp nodes| [commit](https://github.com/SeregaCodit/ros2-practical/pull/10/changes/b3e583fcdb63001e243edbd5dd42e6c836a71e17)|
+|interfaces/adapters/button/*_press| `KeepLast(1)`<br>`reliable`<br>`durability_volatile`| This information comes from adapters; the history of previous states is irrelevant to us—what matters is simply that information about the current event has been delivered. We do not want services to receive state data if they connect at a later time.| [commit](https://github.com/SeregaCodit/ros2-practical/pull/10/changes/10af6181cdcba1f39ff9bd4ee9ab27a2f0045b7a)
