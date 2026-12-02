@@ -51,8 +51,10 @@ RUN apt-get update && apt-get install -y \
     python3-libgpiod \
     python3-smbus2 \
     python3-lgpio \
+    libonnxruntime-dev \
     # extra std ros2 msgs
     ros-${ROS_DISTRO}-vision-msgs \
+    ros-${ROS_DISTRO}-message-filters \
     # RQt tools may be commented out if using Foxglove Bridge instead. 
     # ros-${ROS_DISTRO}-rqt \
     # ros-${ROS_DISTRO}-rqt-graph \
