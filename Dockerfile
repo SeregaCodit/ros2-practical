@@ -2,6 +2,9 @@ ARG ROS_DISTRO=lyrical
 
 FROM ros:${ROS_DISTRO}-ros-base-resolute
 
+ARG ROS_DISTRO
+ARG CAMERA_ROS_VERSION=0.7.0
+
 ARG USERNAME=ros
 ARG USER_UID=1000
 ARG USER_GID=1000
@@ -30,10 +33,17 @@ RUN apt-get update && apt-get install -y \
     i2c-tools \
     libi2c-dev \
     python3-gpiozero \
+    # Camera and computer vision
     v4l-utils \
     libv4l-dev \
     libcamera-dev \
+    libcamera-tools \
+    libcamera-ipa \
     libopencv-dev \
+    ros-${ROS_DISTRO}-camera-info-manager \
+    ros-${ROS_DISTRO}-cv-bridge \
+    ros-${ROS_DISTRO}-diagnostic-msgs \
+    ros-${ROS_DISTRO}-image-view \
     python3-opencv \
     gpiod \
     libgpiod-dev \
@@ -45,7 +55,7 @@ RUN apt-get update && apt-get install -y \
     # ros-${ROS_DISTRO}-rqt \
     # ros-${ROS_DISTRO}-rqt-graph \
     # Foxglove Bridge (instead of RQt) may be commented out if using RQt instead
-    ros-${ROS_DISTRO}-foxglove-bridge \ 
+    ros-${ROS_DISTRO}-foxglove-bridge \
     # gazebo
     # ros-${ROS_DISTRO}-ros-gz \
     # demo_nodes 
@@ -58,6 +68,35 @@ RUN apt-get update && apt-get install -y \
     && locale-gen en_US en_US.UTF-8 \
     && update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 \
     && rm -rf /var/lib/apt/lists/*
+
+# Build camera_ros against Ubuntu system libcamera.
+#
+# ROS-packaged libcamera 0.7.2 fails to initialize
+# the IPA worker under Docker's default seccomp profile:
+# clone3() returns ENOSYS.
+#
+# Validated configuration:
+# camera_ros 0.7.0 + Ubuntu libcamera 0.7.0.
+
+RUN mkdir -p /opt/camera_ws/src \
+    && git clone \
+        --branch "${CAMERA_ROS_VERSION}" \
+        --depth 1 \
+        https://github.com/christianrauch/camera_ros.git \
+        /opt/camera_ws/src/camera_ros \
+    && /bin/bash -c '\
+        set -e; \
+        source "/opt/ros/${ROS_DISTRO}/setup.bash"; \
+        cd /opt/camera_ws; \
+        test "$(pkg-config --modversion libcamera)" = "0.7.0"; \
+        CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build \
+            --merge-install \
+            --packages-select camera_ros \
+            --executor sequential \
+            --event-handlers console_direct+ \
+            --cmake-args \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DBUILD_TESTING=OFF'
 
 # Shared Python environment for additional PyPI packages
 RUN python3 -m venv --system-site-packages /opt/robot-venv \
@@ -104,6 +143,8 @@ COPY --chmod=755 entrypoint.sh /usr/local/bin/ros-entrypoint
 
 # Configure interactive shell
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" \
+        >> "/home/${USERNAME}/.bashrc" \
+    && echo 'source /opt/camera_ws/install/local_setup.bash' \
         >> "/home/${USERNAME}/.bashrc" \
     && echo '[ -f /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash ] && source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash' \
         >> "/home/${USERNAME}/.bashrc"
