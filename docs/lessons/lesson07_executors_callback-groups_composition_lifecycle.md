@@ -26,6 +26,7 @@ ros2 component load \
 ```
 
 also you can start foxglove server, open Image pannel and see the camera stream.
+___
 
 
-add model to assets folder and add 'vision_msgs' to the `Dockerfile`
+add model to assets folder and add 'vision_msgs' to the `Dockerfile` - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/8c978f448c4dd446440ad7a8029e0983a05bdbf7)
