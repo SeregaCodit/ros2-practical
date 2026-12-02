@@ -18,13 +18,42 @@ services:
 
     volumes:
       - ./ros2-ws:/ros2-ws
-      - /tmp/.X11-unix:/tmp/.X11-unix:ro  # Allow GUI applications to connect to the host X server. 
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro  # Allow GUI applications to connect to the host X server.
+      - /run/udev:/run/udev:ro 
     devices:
+      # I2C and GPIO
       - /dev/i2c-1:/dev/i2c-1
       - /dev/gpiochip0:/dev/gpiochip0
+
+      # Camera: Media Controller
+      - /dev/media0:/dev/media0
+      - /dev/media1:/dev/media1
+      - /dev/media2:/dev/media2
+
+      # Camera: Unicam (CSI)
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
+
+      # Camera: ISP
+      - /dev/video13:/dev/video13
+      - /dev/video14:/dev/video14
+      - /dev/video15:/dev/video15
+      - /dev/video16:/dev/video16
+      - /dev/video20:/dev/video20
+      - /dev/video21:/dev/video21
+      - /dev/video22:/dev/video22
+      - /dev/video23:/dev/video23
+
+      # Camera: V4L2 subdevices
+      - /dev/v4l-subdev0:/dev/v4l-subdev0
+      - /dev/v4l-subdev1:/dev/v4l-subdev1
+
+      # Camera: DMA buffer allocation
+      - /dev/dma_heap/linux,cma:/dev/dma_heap/linux,cma
     group_add:
       - "${I2C_GID:?I2C_GID is required}"
       - "${GPIO_GID:?GPIO_GID is required}"
+      - "${VIDEO_GID:?VIDEO_GID is required}"
 
     environment:
       ROS_DOMAIN_ID: "42"
