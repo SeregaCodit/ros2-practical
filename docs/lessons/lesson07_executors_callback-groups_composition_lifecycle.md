@@ -27,6 +27,29 @@ ros2 component load \
 
 also you can start foxglove server, open Image pannel and see the camera stream.
 ___
+### NCNN model
+on dev machine in any python project terminal with installed `ultralytics` package:
+```bash
+yolo export model=yolo26n.pt format=ncnn imgsz=320
+```
+check model:
+```bash
+yolo predict model=yolo26n_ncnn_model source=sample.jpg
+```
+then just copy motel to target folder.
 
+add ncnn building from sources - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/1381f7e751e5959fd07ab502e4dfbe5a2c498cd7) 
+and rebuild the container.
 
-add model to assets folder and add 'vision_msgs' to the `Dockerfile` - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/8c978f448c4dd446440ad7a8029e0983a05bdbf7)
+# Itreration 0
+## CameraDriver
+Use `camera-ros` as camera driver - commit
+
+run:
+```bash
+ros2 launch cv_system_bringup cv_system_bringup.launch.py
+```
+in other terminal:
+```bash
+ros2 topic hz /cv/camera_01/image_raw # i have around 10hz
+ros2 topic bw /cv/camera_01/image_raw # i have around 9.7 Mb/s
