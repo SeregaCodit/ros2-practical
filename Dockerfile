@@ -4,6 +4,8 @@ FROM ros:${ROS_DISTRO}-ros-base-resolute
 
 ARG ROS_DISTRO
 ARG CAMERA_ROS_VERSION=0.7.0
+ARG NCNN_VERSION=20261020
+ARG NCNN_BUILD_JOBS=2
 
 ARG USERNAME=ros
 ARG USER_UID=1000
@@ -51,7 +53,6 @@ RUN apt-get update && apt-get install -y \
     python3-libgpiod \
     python3-smbus2 \
     python3-lgpio \
-    libonnxruntime-dev \
     # extra std ros2 msgs
     ros-${ROS_DISTRO}-vision-msgs \
     ros-${ROS_DISTRO}-message-filters \
@@ -101,6 +102,43 @@ RUN mkdir -p /opt/camera_ws/src \
             --cmake-args \
                 -DCMAKE_BUILD_TYPE=Release \
                 -DBUILD_TESTING=OFF'
+
+
+# Build NCNN CPU inference runtime from source.
+# Model export is performed on the development machine.
+# No Ultralytics, PyTorch or Vulkan runtime required.
+
+RUN git clone \
+        --branch "${NCNN_VERSION}" \
+        --depth 1 \
+        https://github.com/Tencent/ncnn.git \
+        /tmp/ncnn \
+    && cmake \
+        -S /tmp/ncnn \
+        -B /tmp/ncnn/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/ncnn \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DNCNN_SHARED_LIB=ON \
+        -DNCNN_OPENMP=ON \
+        -DNCNN_VULKAN=OFF \
+        -DNCNN_INSTALL_SDK=ON \
+        -DNCNN_BUILD_TOOLS=OFF \
+        -DNCNN_BUILD_EXAMPLES=OFF \
+        -DNCNN_BUILD_BENCHMARK=OFF \
+        -DNCNN_BUILD_TESTS=OFF \
+        -DNCNN_PYTHON=OFF \
+        -DNCNN_VERSION="${NCNN_VERSION}" \
+    && cmake --build /tmp/ncnn/build \
+        --parallel "${NCNN_BUILD_JOBS}" \
+    && cmake --install /tmp/ncnn/build \
+    && echo "/opt/ncnn/lib" \
+        > /etc/ld.so.conf.d/ncnn.conf \
+    && ldconfig \
+    && test -f /opt/ncnn/lib/cmake/ncnn/ncnnConfig.cmake \
+    && rm -rf /tmp/ncnn
+
+ENV ncnn_DIR=/opt/ncnn/lib/cmake/ncnn
 
 # Shared Python environment for additional PyPI packages
 RUN python3 -m venv --system-site-packages /opt/robot-venv \
