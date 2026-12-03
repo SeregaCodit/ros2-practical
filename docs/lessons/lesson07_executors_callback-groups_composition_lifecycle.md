@@ -43,7 +43,7 @@ and rebuild the container.
 
 # Itreration 0
 ## CameraDriver
-Use `camera-ros` as camera driver - commit
+Use `camera-ros` as camera driver - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/4b0050c6aec0f9c65a6779d0bdf487307087876d)
 
 run:
 ```bash
