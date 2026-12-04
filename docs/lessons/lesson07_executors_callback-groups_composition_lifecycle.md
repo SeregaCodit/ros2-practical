@@ -49,7 +49,39 @@ run:
 ```bash
 ros2 launch cv_system_bringup cv_system_bringup.launch.py
 ```
-in other terminal:
+
+check FPS:
 ```bash
-ros2 topic hz /cv/camera_01/image_raw # i have around 10hz
-ros2 topic bw /cv/camera_01/image_raw # i have around 9.7 Mb/s
+ros2 topic hz /cv/camera_01/image_raw 
+```
+check Bandwidth:
+```bash
+ros2 topic bw /cv/camera_01/image_raw
+```
+
+find the process:
+```bash
+pgrep -af camera_node
+```
+
+use PID:
+```bash
+ps -p PID -o pid,pcpu,rss,nlwp,comm
+```
+
+## CameraDriver baseline
+
+| Parameter | Value |
+|---|---|
+| Версія camera_ros | 0.7.0 |
+| ROS encoding | bgr8 |
+| libcamera pixel format | RGB888 |
+| imgsz | 640x480 |
+| FPS | 10 |
+| Bandwidth, MB/s | 9.3 |
+| CPU usage, % | 13.9 |
+| RSS, MiB | 138656 |
+| threads | 26 |
+| Publisher QoS | `RELIABLE`<br>`KEEP_LAST (1)`<br>`VOLATILE`|
+
+
