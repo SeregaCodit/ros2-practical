@@ -41,6 +41,14 @@ then just copy motel to target folder.
 add ncnn building from sources - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/1381f7e751e5959fd07ab502e4dfbe5a2c498cd7) 
 and rebuild the container.
 
+check model in container:
+```bash
+cat assets/cv_models/yolo26n_ncnn_model/
+cat assets/cv_models/yolo26n_ncnn_model/metadata.yaml
+head assets/cv_models/yolo26n_ncnn_model/model.ncnn.param
+tail assets/cv_models/yolo26n_ncnn_model/model.ncnn.param
+```
+
 # Itreration 0
 ## CameraDriver
 Use `camera-ros` as camera driver - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/4b0050c6aec0f9c65a6779d0bdf487307087876d)
