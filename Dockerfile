@@ -17,6 +17,10 @@ ENV LC_ALL=en_US.UTF-8
 ENV ROS_DISTRO=${ROS_DISTRO}
 ENV SHELL=/bin/bash
 
+# Development tooling
+# Generate compilation database for IDE integration
+ENV CMAKE_EXPORT_COMPILE_COMMANDS=ON
+
 
 # Create a non-root user or rename default existing
 RUN apt-get update && apt-get install -y \
