@@ -43,4 +43,9 @@ namespace robot_qos{
         // they will ignore previous adapter messages
         .durability_volatile();
     }
+
+    inline rclcpp::QoS image_raw_qos(){
+        return rclcpp::SensorDataQoS().keep_last(1);
+    }
+    
 } // namespace robot_qos

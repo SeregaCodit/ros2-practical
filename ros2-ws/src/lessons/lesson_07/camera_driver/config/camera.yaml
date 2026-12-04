@@ -1,0 +1,9 @@
+/**/cv/camera_01:
+  ros__parameters:
+    camera: 0
+    role: "video"
+    format: "RGB888"
+    width: 640
+    height: 480
+    frame_id: "camera_01_optical_frame"
+    FrameDurationLimits: [100000, 100000] # 10 fps

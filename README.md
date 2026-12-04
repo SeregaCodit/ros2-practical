@@ -46,9 +46,10 @@ ___
 ### notes from lessons 
 * [lesson02 - ros_graph packages pubsub foxglove_bridge](docs/lessons/lesson02_ros_graph_packages_pubsub.md)
 * [lesson03 - RPI pinout and voltage](docs/lessons/lesson03_rpi_pins.md)
-* [lesson04 - LED_buttons_GPIO_physical_nodes](docs/lessons/lesson04_led_buttons_gpio_physical_nodes.md)
-* [lesson5.1_messages_services](docs/lessons/lesson5.1_messages_services.md)
-* [lesson5.2_actions](docs/lessons/lesson5.2_actions.md)
-* [lesson06_params_launch_yaml_namespaces_qos](docs/lessons/lesson06_params_launch_yaml_namespaces_qos.md)
+* [lesson04 - LED buttons, GPIO, physical_nodes](docs/lessons/lesson04_led_buttons_gpio_physical_nodes.md)
+* [lesson5.1 - messages, services](docs/lessons/lesson5.1_messages_services.md)
+* [lesson5.2 - actions](docs/lessons/lesson5.2_actions.md)
+* [lesson06 - params, launch, yaml, namespaces, qos](docs/lessons/lesson06_params_launch_yaml_namespaces_qos.md)
+* [lesson07 - executors, callback groups, composition, lifecycle](docs/lessons/lesson07_executors_callback-groups_composition_lifecycle.md)
 ___
 ## [troubleshooting](docs/troublesootings/troubleshooting.md)
