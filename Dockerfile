@@ -60,6 +60,9 @@ RUN apt-get update && apt-get install -y \
     # extra std ros2 msgs
     ros-${ROS_DISTRO}-vision-msgs \
     ros-${ROS_DISTRO}-message-filters \
+    # YAML parsing
+    ros-${ROS_DISTRO}-yaml-cpp-vendor \
+    libyaml-cpp-dev \
     # RQt tools may be commented out if using Foxglove Bridge instead. 
     # ros-${ROS_DISTRO}-rqt \
     # ros-${ROS_DISTRO}-rqt-graph \
