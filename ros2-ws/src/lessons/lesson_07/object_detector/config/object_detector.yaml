@@ -9,7 +9,7 @@
     vulcan_compute: false
 
     input_size: 320
-    num_threads: 1
+    num_threads: 2
 
     num_classes: 80
     max_detections: 10
