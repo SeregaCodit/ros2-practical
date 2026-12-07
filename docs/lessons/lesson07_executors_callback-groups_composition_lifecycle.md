@@ -81,7 +81,7 @@ ps -p PID -o pid,pcpu,rss,nlwp,comm
 
 | Parameter | Value |
 |---|---|
-| Версія camera_ros | 0.7.0 |
+| camera_ros version| 0.7.0 |
 | ROS encoding | bgr8 |
 | libcamera pixel format | RGB888 |
 | imgsz | 640x480 |
@@ -92,4 +92,49 @@ ps -p PID -o pid,pcpu,rss,nlwp,comm
 | threads | 26 |
 | Publisher QoS | `RELIABLE`<br>`KEEP_LAST (1)`<br>`VOLATILE`|
 
+# Object Detector baseline - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/359449f9008a73caecf5aa194ca0de6505e8378d)
+
+run the system:
+```bash
+ros2 launch cv_system_bringup cv_system_bringup.launch.py
+```
+
+check FPS:
+```bash
+ros2 topic hz /cv/object_detector/result
+```
+find the process:
+```bash
+pgrep -af object_detector
+```
+explore:
+```bash
+ps -p PID -o pid,pcpu,rss,pss,nlwp,comm
+```
+## ObjectDetector baseline
+
+Model: YOLO26n NCNN
+Input size: 320x320
+NCNN threads: 1
+Executor: SingleThreadedExecutor
+
+| Metric | Measurement 1| Measurement 2| Measurement 3 |
+|---|---|---|---|
+| Model loading time, ms | 58.15 | 66.48 | 67.28 |
+| NCNN threads| 1 | 2 | 3 |
+| Camera FPS | 10 | 10 | 10 |
+| Detector FPS | 5.2 | 7.5 | 5.8 |
+| Preprocessing, ms | 2.3 | 2.3 | 2.41 |
+| Inference, ms | 185 | 122 | 121 |
+| Postprocessing, ms | 1.25 | 1.25 | 1.23 |
+| Callback, ms | 189 | 125 | 123 |
+| Detector CPU, % | 100 | 173 | 191 |
+| Detector RSS, KiB | 156176 | 157684 | 156088 |
+| Detector PSS, KiB | 123892 | 127381 | 125781 |
+| Process threads | 1 | 1 | 1 |
+| Failed frames | 0 | 0 | 0 |
+
+
+# Visualiser baseline
+add `yaml_cpp_vendor` to `apt install` command in Dockerfile and rebuild - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/3a9854bafc70ae44cfb6061f9a95a787d4b943c8)
 
