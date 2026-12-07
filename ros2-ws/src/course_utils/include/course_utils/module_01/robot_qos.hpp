@@ -47,5 +47,9 @@ namespace robot_qos{
     inline rclcpp::QoS image_raw_qos(){
         return rclcpp::SensorDataQoS().keep_last(1);
     }
+
+    inline rclcpp::QoS detection_result_qos(){
+        return rclcpp::ServicesQoS().keep_last(1);
+    }
     
 } // namespace robot_qos

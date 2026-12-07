@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 
 #include <opencv2/imgproc.hpp>
 
@@ -258,8 +259,6 @@ std::vector<Detection> NcnnDetector::postprocess(
     float conf_thresold,
     float nms_threshold
 ){
-    const int size = config_.input_size; 
-
     if (
         net_output.empty() ||
         net_output.dims != 2 ||
@@ -276,116 +275,173 @@ std::vector<Detection> NcnnDetector::postprocess(
             ", elemsize=" +
             std::to_string(net_output.elemsize)
         );
+    }
 
-        const float * center_x = net_output.row(0); 
-        const float * center_y = net_output.row(1); 
-        const float * width = net_output.row(2); 
-        const float * height = net_output.row(3); 
+    const float * center_x = net_output.row(0); 
+    const float * center_y = net_output.row(1); 
+    const float * width = net_output.row(2); 
+    const float * height = net_output.row(3); 
 
-        std::vector<Detection> candidates;
-        candidates.reserve(net_output.w);
+    std::vector<Detection> candidates;
+    candidates.reserve(net_output.w);
 
-        for (int i = 0; i < net_output.w; ++i){
-            int best_class = -1;
-            float best_score = -1.0f;
+    for (int i = 0; i < net_output.w; ++i){
+        int best_class = -1;
+        float best_score = -1.0f;
 
-            for (int cls = 0; cls < config_.num_classes; ++cls) {
-                const float * scores = net_output.row(4 + cls);
-                const float score = scores[i];
+        for (int cls = 0; cls < config_.num_classes; ++cls) {
+            const float * scores = net_output.row(4 + cls);
+            const float score = scores[i];
 
-                if (std::isfinite(score) && score > best_score){
-                    best_score = score;
-                    best_class = cls;
-                }
+            if (std::isfinite(score) && score > best_score){
+                best_score = score;
+                best_class = cls;
             }
-
-            if (
-                best_class < 0 ||
-                best_score < conf_thresold ||
-                best_score > 1.0f // greater than 100%
-            ){
-                continue;
-            }
-
-            const float cx = center_x[i];
-            const float cy = center_y[i];
-            const float w = width[i];
-            const float h = height[i];
-
-            if (
-                !std::isfinite(cx) ||
-                !std::isfinite(cy) ||
-                !std::isfinite(w) ||
-                !std::isfinite(h) ||
-                w < 0.0f ||
-                h < 0.0f
-            ){
-                continue;
-            }
-
-            candidates.push_back({
-                best_class,
-                best_score,
-                cv::Rect2f(
-                    cx - w / 2.0f,
-                    cy - h / 2.0f,
-                    w,
-                    h
-                )
-            });
         }
 
-         auto selected = nms (
-            std::move(candidates),
+        if (
+            best_class < 0 ||
+            best_score < conf_thresold ||
+            best_score > 1.0f // greater than 100%
+        ){
+            continue;
+        }
+
+        const float cx = center_x[i];
+        const float cy = center_y[i];
+        const float w = width[i];
+        const float h = height[i];
+
+        if (
+            !std::isfinite(cx) ||
+            !std::isfinite(cy) ||
+            !std::isfinite(w) ||
+            !std::isfinite(h) ||
+            w < 0.0f ||
+            h < 0.0f
+        ){
+            continue;
+        }
+
+        candidates.push_back({
+            best_class,
+            best_score,
+            cv::Rect2f(
+                cx - w / 2.0f,
+                cy - h / 2.0f,
+                w,
+                h
+            )
+        });
+    }
+
+        auto selected = nms (
+        std::move(candidates),
+        nms_threshold
+    );
+
+    std::vector<Detection> result;
+
+    result.reserve(selected.size());
+
+    const float im_width = 
+        static_cast<float>(orig_size.width);
+    const float im_height =
+        static_cast<float>(orig_size.height);
+
+    for (auto & detection : selected){
+        const auto & bbox =detection.bbox;
+        const float x1 = std::clamp(
+            (bbox.x - info.pad_x) / info.scale,
+            0.0f, im_width);
+        const float y1 = std::clamp(
+            (bbox.y - info.pad_y) / info.scale,
+            0.0f, im_height);
+        const float x2 = std::clamp(
+            (bbox.x + bbox.width - info.pad_x) / info.scale,
+            0.0f, im_width
+        );
+        const float y2 = std::clamp(
+            (bbox.y + bbox.height - info.pad_y) / info.scale,
+            0.0f, im_height
+        );
+        
+        if (x2 <= x1 || y2 <= y1){
+            continue;
+        }
+
+        detection.bbox = cv::Rect2f(
+            x1,
+            y1,
+            x2 - x1,
+            y2 - y1
+        );
+
+        result.push_back(detection);
+    }
+
+    return result;    
+}
+
+InferenceResult NcnnDetector::infer(
+        const cv::Mat & bgr_img,
+        float conf_threshold,
+        float nms_threshold
+    ){
+        InferenceResult result;
+        LetterboxInfo letterbox{};
+        
+        // preprocessing
+        const auto t0 = Clock::now();
+        
+        auto input = preprocess(
+            bgr_img,
+            letterbox
+        );
+
+        // inference
+        const auto t1 = Clock::now();
+                
+        auto extractor = net_.create_extractor();
+
+        if (extractor.input(
+            config_.input_blob.c_str(),
+            input
+        ) != 0){
+            throw std::runtime_error(
+                "NCNN input failed"
+            );
+        }
+
+        ncnn::Mat output;
+
+        if (extractor.extract(
+            config_.output_blob.c_str(),
+            output
+        ) !=0){
+            throw std::runtime_error(
+                "NCNN inference failed"
+            );
+        }
+
+        // postprocessing
+        const auto t2 = Clock::now();
+
+        result.detections = postprocess(
+            output,
+            letterbox,
+            bgr_img.size(),
+            conf_threshold,
             nms_threshold
         );
 
-        std::vector<Detection> result;
+        const auto t3 = Clock::now();
 
-        result.reserve(selected.size());
-
-        const float im_width = 
-            static_cast<float>(orig_size.width);
-        const float im_height =
-            static_cast<float>(orig_size.height);
-
-        for (auto & detection : selected){
-            const auto & bbox =detection.bbox;
-            const float x1 = std::clamp(
-                (bbox.x - info.pad_x) / info.scale,
-                0.0f, im_width);
-            const float y1 = std::clamp(
-                (bbox.y - info.pad_y) / info.scale,
-                0.0f, im_height);
-            const float x2 = std::clamp(
-                (bbox.x + bbox.width - info.pad_x) / info.scale,
-                0.0f, im_width
-            );
-            const float y2 = std::clamp(
-                (bbox.y + bbox.height - info.pad_y) / info.scale,
-                0.0f, im_height
-            );
-            
-            if (x2 <= x1 || y2 <= y1){
-                continue;
-            }
-
-            detection.bbox = cv::Rect2f(
-                x1,
-                y1,
-                x2 - x1,
-                y2 - y1
-            );
-
-            result.push_back(detection);
-        }
+        result.timings.preprocessing_ms = elapsed_ms(t0, t1);
+        result.timings.inference_ms = elapsed_ms(t1, t2);
+        result.timings.postprocessing_ms = elapsed_ms(t2, t3);
 
         return result;
-        
     }
-
-    
-}
-
 
 } // namespace object_detector

@@ -15,19 +15,30 @@ find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
+find_package(course_utils REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 
-find_package(OpenCV REQUIRED COMPONENTS core imgproc)
-find_package(ncnn CONFIG REQUIRED)
+find_package(OpenCV
+ REQUIRED COMPONENTS core imgproc
+)
+find_package(ncnn
+ CONFIG REQUIRED
+)
+
+generate_parameter_library(object_detector_params
+  config/object_detector_params.yaml
+)
 
 add_executable(object_detector
   src/main.cpp
   src/ncnn_detector.cpp
+  src/object_detector.cpp
 )
 
 target_include_directories(object_detector
   PRIVATE
     include
+    ${OpenCV_INCLUDE_DIRS}
 )
 
 target_link_libraries(object_detector
@@ -38,6 +49,8 @@ target_link_libraries(object_detector
     cv_bridge::cv_bridge
     ncnn
     ${OpenCV_LIBS}
+    object_detector_params
+    course_utils::course_utils
 )
 
 install(
@@ -45,6 +58,10 @@ install(
   DESTINATION lib/${PROJECT_NAME}
 )
 
+install(
+  DIRECTORY launch config
+  DESTINATION share/${PROJECT_NAME}
+)
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights

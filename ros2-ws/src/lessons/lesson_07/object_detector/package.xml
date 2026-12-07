@@ -3,7 +3,7 @@
 <package format="3">
   <name>object_detector</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>object detection</description>
   <maintainer email="serega.codit@gmail.com">Serhii</maintainer>
   <license>Apache-2.0</license>
 
@@ -14,8 +14,14 @@
   <depend>vision_msgs</depend>
   <depend>cv_bridge</depend>
   <depend>generate_parameter_library</depend>
+
   <depend>ncnn</depend>
   <depend>libopencv-dev</depend>
+  
+  <depend>course_utils</depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

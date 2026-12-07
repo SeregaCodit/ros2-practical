@@ -1,27 +1,30 @@
-#include <rclcpp/rclcpp.hpp>
-#include <sensor_msgs/msg/image.hpp>
-#include <vision_msgs/msg/detection2_d_array.hpp>
-#include <cv_bridge/cv_bridge.hpp>
+#include <exception>
+#include <memory>
 
-#include <net.h>
-#include <opencv2/core.hpp>
-#include <opencv2/imgproc.hpp>
+#include <rclcpp/rclcpp.hpp>
+
+#include "object_detector/object_detector.hpp"
 
 int main(int argc, char ** argv)
 {
+    int result = 0;
     rclcpp::init(argc, argv);
 
-    auto node =
-        std::make_shared<rclcpp::Node>("object_detector");
+    try{
+        auto node =
+            std::make_shared<object_detector::ObjectDetector>();
 
-    ncnn::Net net;
-    cv::Mat image;
-
-    RCLCPP_INFO(
-        node->get_logger(),
-        "NCNN and OpenCV initialized successfully");
+        rclcpp::spin(node);
+    } catch (const std::exception & ex){
+        RCLCPP_FATAL(
+            rclcpp::get_logger("object_detector"),
+            "Fatal error: %s",
+            ex.what());
+        
+        result = 1;
+    }
 
     rclcpp::shutdown();
 
-    return 0;
+    return result;
 }

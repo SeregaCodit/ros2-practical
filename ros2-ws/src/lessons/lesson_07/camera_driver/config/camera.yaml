@@ -1,4 +1,4 @@
-/**/cv/camera_01:
+/**/camera_01:
   ros__parameters:
     camera: 0
     role: "video"
