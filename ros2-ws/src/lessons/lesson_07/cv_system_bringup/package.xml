@@ -14,6 +14,7 @@
   # running packages
   <exec_depend>camera_driver</exec_depend>
   <exec_depend>object_detector</exec_depend>
+  <exec_depend>visualiser</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

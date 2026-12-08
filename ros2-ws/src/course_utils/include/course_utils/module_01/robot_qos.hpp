@@ -48,6 +48,10 @@ namespace robot_qos{
         return rclcpp::SensorDataQoS().keep_last(1);
     }
 
+    inline rclcpp::QoS image_processed_qos(){
+        return rclcpp::SensorDataQoS().keep_last(1);
+    }
+
     inline rclcpp::QoS detection_result_qos(){
         return rclcpp::ServicesQoS().keep_last(1);
     }

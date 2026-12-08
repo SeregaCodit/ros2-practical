@@ -1,0 +1,42 @@
+visualiser_parameters:
+
+  sync_queue_size:
+    type: int
+    default_value: 10
+    read_only: true
+    description: "ExactTime synchronizer queue size"
+    validation:
+      bounds<>: [1, 60]
+
+  model_metadata_path:
+    type: string
+    default_value: ""
+    read_only: true
+    description: "absolute path to exported model metadata.yaml"  
+
+  jpeg_quality:
+    type: int
+    default_value: 80
+    description: "JPEG compression quality"
+    validation:
+      bounds<>: [1, 100]
+
+  bbox_thickness:
+    type: int
+    default_value: 2
+    validation:
+      bounds<>: [1, 10]
+
+  font_scale:
+    type: double
+    default_value: 0.5
+    validation:
+      bounds<>: [0.1, 3.0]
+
+  show_class_name:
+    type: bool
+    default_value: true
+
+  show_confidence:
+    type: bool
+    default_value: true

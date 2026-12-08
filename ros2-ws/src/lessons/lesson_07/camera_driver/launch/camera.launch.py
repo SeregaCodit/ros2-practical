@@ -19,7 +19,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             "namespace",
-            default_value="cv",
+            default_value="",
             description="camera namespace"
         ),
 
