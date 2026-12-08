@@ -135,6 +135,72 @@ Executor: SingleThreadedExecutor
 | Failed frames | 0 | 0 | 0 |
 
 
-# Visualiser baseline
+# Visualiser baseline - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/4713066b2ce6d4e79e1792b998b5311ac6a944fb) 
 add `yaml_cpp_vendor` to `apt install` command in Dockerfile and rebuild - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/3a9854bafc70ae44cfb6061f9a95a787d4b943c8)
 
+As we can see, the `visualiser` receives detection results and images in two separate messages. However, they may not arrive simultaneously, nor necessarily in the same sequence. Therefore, we need to match each image with its corresponding detection results. In the `mk_detection_msg` method of the `ObjectDetector` class, we already copy the header from the image into the header of the message containing the detection results:
+```cpp
+output.header = image.header;
+```
+Now we can easily synchronize messages based on one simple rule: their headers must be identical. To do this, we need to modify the subscription method by using `message_filters`.
+.hpp:
+```cpp
+using SyncPolicy = message_filters::sync_policies::ExactTime<
+    Image,
+    DetectionArray>;
+using Synchronizer = message_filters::Synchronizer<SyncPolicy>;
+
+message_filters::Subscriber<Image> image_sub_;
+message_filters::Subscriber<DetectionArray> detection_sub_;
+std::unique_ptr<Synchronizer> synchronizer_;
+```
+in class constructor:
+```cpp
+image_sub_.subscribe(
+        this,
+        "image_raw",
+        robot_qos::image_raw_qos()
+    );
+
+    detection_sub_.subscribe(
+        this,
+        "detection result",
+        robot_qos::detection_result_qos()
+    );
+
+    synchronizer_ = std::make_unique<Synchronizer>(
+        SyncPolicy(
+            static_cast<std::uint32_t>(
+                params.sync_queue_size
+            )
+        ),
+        image_sub_,
+        detection_sub_
+    );
+```
+
+
+set in object detetor cofig file:
+```yaml
+    num_threads: 2
+```
+check `sync_queue_size`:
+| Queue size | Visualiser FPS | PSS, KiB | CPU, % |
+|---:|---:|---:|---|
+| 1 | 1.1 | 82913 | 7.5 |
+| 2 | 1.1 | 82161 | 8.1 |
+| 4 | 4.5 | 86149 | 14.0 |
+| 8 | 4.5 | 84922 | 12.0 |
+| 16 | 4.8 | 84485 | 12.1 |
+| 32 | 4.5 | 84308 | 12.2 |
+
+set `sync_queue_size` to 4 in detection visualiser config file
+
+check bandwitch:
+| JPEG quality | Bandwidth, kB/s | Encoding, ms |
+|---:|---:|---:|
+| 50 | 125.5 | 4.2 |
+| 80 | 250 | 4.64 |
+| 95 | 640 | 6.42 |
+
+set `jpeg_quality` to 80 in detection visualiser config file
