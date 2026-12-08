@@ -15,5 +15,5 @@
     num_classes: 80
     max_detections: 10
 
-    confidence_threshold: 0.5
+    confidence_threshold: 0.25
     nms_threshold: 0.45
