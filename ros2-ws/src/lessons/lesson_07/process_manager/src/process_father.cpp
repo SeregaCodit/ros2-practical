@@ -101,7 +101,7 @@ void ProcessFather::start(const std::vector<std::string> & command){
     }
 
     for (const auto & arg : command){
-        if (arg.find("\0") != std::string::npos){
+        if (arg.find('\0') != std::string::npos){
             throw std::invalid_argument(
                 "Command contains an embedded NULL"
             );

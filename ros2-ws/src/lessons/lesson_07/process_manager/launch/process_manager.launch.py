@@ -18,7 +18,7 @@ def generate_launch_description():
         "sutdown_grace_sec"
     )
 
-    return LaunchConfiguration([
+    return LaunchDescription([
         DeclareLaunchArgument(
             "namespace",
             default_value=""
@@ -43,7 +43,7 @@ def generate_launch_description():
 
         DeclareLaunchArgument(
             "trigger_topic",
-            defaul_value = "~/trigger"
+            default_value ="~/trigger"
         ),
 
         Node(
