@@ -72,10 +72,15 @@ void ProcessManager::start_process(){
 }
 
 void ProcessManager::stop_process(){
-    set_state(PState::STOPPING, "stopping process");
-    publish_if_changed();
+    set_state(
+        PState::STOPPING,
+        control_valid_
+            ? "stop requested"
+            : "control command timeout"
+    );
+
     runner_->request_stop();
-    
+
 }
 
 
