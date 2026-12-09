@@ -15,7 +15,7 @@ int main(int argc, char ** argv)
 
     try{
         auto node =
-            std::make_shared<rclcpp::Node>("process_manager");
+            std::make_shared<process_manager::ProcessManager>();
 
         rclcpp::spin(node);
     } catch (const std::exception & ex){

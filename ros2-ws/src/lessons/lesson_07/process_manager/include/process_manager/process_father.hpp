@@ -58,7 +58,6 @@ private:
     };
 
     void send_signal(int signal, bool group);
-    void request_stop();
     void advance_stop();
     void cleanup() noexcept;
 

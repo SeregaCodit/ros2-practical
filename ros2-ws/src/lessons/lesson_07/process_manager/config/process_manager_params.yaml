@@ -1,0 +1,60 @@
+process_manager_parameters:
+
+  process_name:
+    type: string
+    default_value: ""
+    read_only: true
+    validation:
+      not_empty<>: []
+
+
+  command:
+    type: string_array
+    default_value: [""]
+    read_only: true
+    description: "executable followed by its args"
+    validation:
+      not_empty<>: []
+      size_gt<>: [3] 
+  
+  #command:
+  # - "ros2"
+  # - "launch"
+  # - "cv_system_bringup"
+  # - "cv_system_bringup.launch.py"
+  # - "system_ns:=cv"
+
+  poll_period_ms:
+    type: int
+    default_value: 50
+    read_only: true
+    validation:
+      bounds<>: [10, 500]
+
+  control_timeout_ms:
+    type: int
+    default_value: 1500
+    read_only: true
+    validation:
+      bounds<>: [200, 30000]
+
+  sigint_timeout_ms:
+    type: int
+    default_value: 12000
+    read_only: true
+    validation:
+      bounds<>: [100, 60000]
+
+  sigterm_timeout_ms:
+    type: int
+    default_value: 3000
+    read_only: true
+    validation:
+      bounds<>: [100, 30000]
+
+  sigkill_timeout_ms:
+    type: int
+    default_value: 3000
+    read_only: true
+    validation:
+      bounds<>: [100, 10000]

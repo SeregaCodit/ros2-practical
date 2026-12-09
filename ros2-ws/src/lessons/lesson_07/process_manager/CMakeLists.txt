@@ -12,7 +12,11 @@ find_package(system_interfaces REQUIRED)
 find_package(course_utils REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
+find_package(generate_parameter_library REQUIRED)
 
+generate_parameter_library(process_manager_params
+  config/process_manager_params.yaml
+)
 
 add_executable(process_manager
   src/process_father.cpp
@@ -32,11 +36,17 @@ target_link_libraries(process_manager
     ${vision_msgs_TARGETS}
     system_interfaces::system_interfaces
     course_utils::course_utils
+    process_manager_params
 )
 
 install(
   TARGETS process_manager
   DESTINATION lib/${PROJECT_NAME}
+)
+
+install(
+  DIRECTORY config
+  DESTINATION share/${PROJECT_NAME}
 )
 
 if(BUILD_TESTING)
