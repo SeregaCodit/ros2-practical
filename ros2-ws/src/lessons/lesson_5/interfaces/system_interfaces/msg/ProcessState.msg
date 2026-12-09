@@ -1,4 +1,4 @@
-uint8 STANDBY=0
+uint8 STOPPED=0
 uint8 STARTING=1
 uint8 RUNNING=2
 uint8 STOPPING=3
