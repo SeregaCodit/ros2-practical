@@ -204,3 +204,10 @@ check bandwitch:
 | 95 | 640 | 6.42 |
 
 set `jpeg_quality` to 80 in detection visualiser config file
+
+# CVManager baseline 
+add ProcessState message to system interfaces - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/12aa7e64bf8f14f4070191c4112bdfd65d59f86e)
+
+Modification of the baseline: refactoring `CVState Manager` into an independant and reusable `ProcessManager` component  integrated via a simple `ArmingState Adapter`. This will enable us to run any sub-processes within the system in the future.
+
+![lesson_7_baseline_architecture_v2](../attachments/images/lesson_7_baseline_architecture_v2.drawio.png)
