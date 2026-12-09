@@ -42,7 +42,7 @@ ObjectDetector::ObjectDetector(
 
     if (
         config.model_bin_path.empty() ||
-        config.model_bin_path.empty()){
+        config.model_param_path.empty()){
             throw std::runtime_error(
                 "NCNN model path must be not empty"
             );
