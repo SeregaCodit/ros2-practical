@@ -15,7 +15,7 @@ process_manager_parameters:
     description: "executable followed by its args"
     validation:
       not_empty<>: []
-      size_gt<>: [3] 
+      size_gt<>: [3]
   
   #command:
   # - "ros2"

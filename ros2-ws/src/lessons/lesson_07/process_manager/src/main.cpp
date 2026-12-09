@@ -1,4 +1,3 @@
-#include "process_manager/process_father.hpp"
 #include "process_manager/process_manager.hpp"
 
 #include <exception>
@@ -18,6 +17,9 @@ int main(int argc, char ** argv)
             std::make_shared<process_manager::ProcessManager>();
 
         rclcpp::spin(node);
+
+        // destroing of ProcessManager runs RAII cleanup of controlled process
+
     } catch (const std::exception & ex){
         RCLCPP_FATAL(
             rclcpp::get_logger("process_manager"),

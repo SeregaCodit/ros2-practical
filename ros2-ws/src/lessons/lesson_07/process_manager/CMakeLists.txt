@@ -9,10 +9,10 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(system_interfaces REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(course_utils REQUIRED)
-find_package(sensor_msgs REQUIRED)
-find_package(vision_msgs REQUIRED)
 find_package(generate_parameter_library REQUIRED)
+find_package(Threads REQUIRED)
 
 generate_parameter_library(process_manager_params
   config/process_manager_params.yaml
@@ -32,11 +32,11 @@ target_include_directories(process_manager
 target_link_libraries(process_manager
   PRIVATE
     rclcpp::rclcpp
-    ${sensor_msgs_TARGETS}
-    ${vision_msgs_TARGETS}
-    system_interfaces::system_interfaces
+    ${std_msgs_TARGETS}
+    ${system_interfaces_TARGETS}
     course_utils::course_utils
     process_manager_params
+    Threads::Threads
 )
 
 install(
@@ -45,7 +45,7 @@ install(
 )
 
 install(
-  DIRECTORY config
+  DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}
 )
 

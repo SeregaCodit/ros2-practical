@@ -41,7 +41,7 @@ public:
         return pid_ > 0;
     };
 
-    bool ovnership_lost() noexcept{
+    bool ownership_lost() noexcept{
         return ownership_lost_;
     }
 

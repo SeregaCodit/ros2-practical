@@ -36,14 +36,33 @@ private:
     void on_trigger(const Trigger & msg);
     void start_process();
     void stop_process();
+    void on_tick();
+    void handle_exit(const ExitStatus & status);
+    void set_state(
+        std::uint8_t state,
+        const std::string & message
+    );
+
+    void publish_if_changed();
 
     std::shared_ptr<ParamListener> param_listener_;
     Params params_;
 
     std::unique_ptr<ProcessFather> runner_;
 
-    PState state_{PState::STOPPED};
-    Trigger desired_running_;
+    std::uint8_t state_{PState::STOPPED};
+    bool desired_running_{false};
+    bool requested_running_{false};
+    bool control_valid_{false};
+
+    std::optional<Clock::time_point> last_command_time_;
+    std::optional<ExitStatus> exit_status_;
+    std::optional<PState> last_published_state_;
+
+    std::uint64_t revision_{0};
+    std::uint64_t run_id_{0};
+
+    std::string message_{"Waiting for control command"};
 
     rclcpp::Subscription<Trigger>::SharedPtr trigger_sub_;
     rclcpp::Publisher<PState>::SharedPtr process_state_pub_;
