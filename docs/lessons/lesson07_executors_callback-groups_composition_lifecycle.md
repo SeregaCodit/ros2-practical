@@ -252,3 +252,28 @@ expected result is like:
     PID    PPID    PGID STAT COMMAND
   28177   28099   28177 S    /usr/bin/sleep 3600
 ```
+
+# ArmingStateAdapter
+launch robot bringup:
+```bash
+ros2 launch robot_bringup robot.launch.py
+```
+
+run the adapter:
+```bash
+ros2 run arming_state_adapter arming_state_adapter --ros-args \
+    -r arming_state:=/robot_01/system/state/arming_state \
+    -r trigger:=/test/arming_state_manager/trigger
+```
+
+launch process manager with another `node_name` with [own config file](../../ros2-ws/src/lessons/lesson_07/process_manager/config/arming_state.yaml)
+```bash
+ros2 launch process_manager process_manager.launch.py \
+    namespace:=test \
+    node_name:=arming_state_manager \
+    params_file:=/ros2-ws/src/lessons/lesson_07/process_manager/config/arming_state.yaml 
+```
+
+Observe the result in `Foxglove` via `/cv/visualiser/processed_image` topic in `Image` panel, `TopicGraph`, `RawMsgs` pannels.
+
+Now, when the system is armed, our process manager launches the `cv system` process group, and when it is disarmed, it terminates that group. Furthermore, if the "arming state manager" is not running, the "arming state adapter" will publish a `trigger` value of `false`.
