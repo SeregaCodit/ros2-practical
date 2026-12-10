@@ -32,7 +32,8 @@ private:
 
     std::shared_ptr<ParamListener> param_listener_;
 
-    void on_arming_state(const ArmingState & msg);
+    void on_arming_state(const ArmingState msg);
+    void on_liveliness_changed(rclcpp::QOSLivelinessChangedInfo & info);
     void publish_trigger();
 
     bool trigger_{false};
