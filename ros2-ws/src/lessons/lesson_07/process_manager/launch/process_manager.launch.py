@@ -26,7 +26,7 @@ def generate_launch_description():
 
         DeclareLaunchArgument(
             "node_name",
-            default_value="process_manager",
+            default_value="cv_system_manager",
             description="must be the same as in config file"
         ),
 

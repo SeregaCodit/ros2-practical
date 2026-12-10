@@ -1,4 +1,4 @@
-/**/arming_state_manager:
+/**/cv_system_manager:
   ros__parameters:
 
     process_name: "cv_system_process"

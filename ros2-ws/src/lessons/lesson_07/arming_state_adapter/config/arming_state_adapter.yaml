@@ -1,0 +1,3 @@
+/**/arming_state_adapter:
+  ros__parameters:
+    trigger_pub_ms: 200
