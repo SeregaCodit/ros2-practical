@@ -205,9 +205,50 @@ check bandwitch:
 
 set `jpeg_quality` to 80 in detection visualiser config file
 
-# CVManager baseline 
+# ProcessManager baseline 
 add ProcessState message to system interfaces - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/12aa7e64bf8f14f4070191c4112bdfd65d59f86e)
 
 Modification of the baseline: refactoring `CVState Manager` into an independant and reusable `ProcessManager` component  integrated via a simple `ArmingState Adapter`. This will enable us to run any sub-processes within the system in the future.
 
 ![lesson_7_baseline_architecture_v2](../attachments/images/lesson_7_baseline_architecture_v2.drawio.png)
+
+Currently, The ProcessManager is not tied to any specific system. It simply subscribes to a `trigger` topic with the message type `std_msgs/msh/Bool`: if a `true` message is recived, it launches a child process, while a `false` msg stops it. For each system a separate configuration file must be provided, in which a unique `node_name` in a launch file for the corresponding `ProcessManager` instance is specified followinf a wildcard character.
+
+**example**:
+use [sleep_manager.yaml](../../ros2-ws/src/lessons/lesson_07/process_manager/config/sleep_manager.yaml) as config file.
+
+The name of the node, `sleep_manager`, is specified here. This means that for this configuration to apply, the node must have the exact same name, in any namespace.
+
+Loockup the `ProcessManager's` [launch file ](../../ros2-ws/src/lessons/lesson_07/process_manager/launch/process_manager.launch.py):
+
+The `shutdown_grace_sec` parameter configures the graceful shutdown of the `ProcessManager` process itself; this means its value must be greater than the `SIGTERM` timeout value of the child process.
+
+terminal 1:
+```bash
+ros2 launch process_manager process_manager.launch.py \ 
+    namespace:=test \ 
+    node_name:=sleep_manager \  # the same name as in correspond config file
+    params_file:=/ros2-ws/src/lessons/lesson_07/process_manager/config/sleep_manager.yaml
+```
+
+terminal 2:
+```bash
+ros2 topic pub -r 5 /test/sleep_manager/trigger std_msgs/msg/Bool "{data: true}"
+```
+
+use 
+```bash
+ros2 topic echo /test/sleep_manager/process_state
+```
+or `raw messages pannel` in foxglove to see `ProcessState` message.
+
+check PID from it:
+```bash
+ps -p PID -o pid,ppid,pgid,stat,args
+```
+
+expected result is like:
+```bash
+    PID    PPID    PGID STAT COMMAND
+  28177   28099   28177 S    /usr/bin/sleep 3600
+```
