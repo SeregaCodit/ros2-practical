@@ -1,0 +1,18 @@
+/**/subsystem/cv/cv_system_manager:
+  ros__parameters:
+
+    process_name: "cv_system_process"
+
+    command:
+      - "ros2"
+      - "launch"
+      - "cv_system_bringup"
+      - "cv_system_bringup.launch.py"
+      - "system_ns:=/robot_01/subsystem/cv"
+
+    poll_period_ms: 50
+    control_timeout_ms: 1500
+
+    sigint_timeout_ms: 12000
+    sigterm_timeout_ms: 3000
+    sigkill_timeout_ms: 3000
