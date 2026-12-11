@@ -8,7 +8,7 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     namespace = LaunchConfiguration("namespace")
     node_name = LaunchConfiguration("node_name")
-    params_file = LaunchConfiguration("config_file")
+    params_file = LaunchConfiguration("params_file")
 
     default_config = PathJoinSubstitution([
         FindPackageShare("camera_driver"),
