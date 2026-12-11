@@ -313,4 +313,59 @@ arm the system by button, and get around 15 seconds for warmup. Then start the t
 
 # Executors
 We can and should increase the FPS. Currently, `ObjectDetector` cannot keep up with processing all the frames coming from the camera driver. At the moment, `ObjectDetector` operates in single-threaded mode, which means all callbacks are executed sequentially. Let’s try executing the inference callback using multiple threads.
-change `SingleThreadExecutor` (default executor when we call `rclcpp::spin(node);`) to `MultiThreadedExecutor` - commit
+change `SingleThreadExecutor` (default executor when we call `rclcpp::spin(node);`) to `MultiThreadedExecutor` - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/130427f037b716857cde9e4fe9295856398b77d4)
+
+run benchmark with `STE`:
+```bash
+========================================
+          CV BENCHMARK REPORT
+========================================
+Duration:                60s
+ObjectDetector:          6.23 FPS
+Visualiser:              4.01 FPS
+Average CPU usage:       66.67%
+CPU temp (start):        57.94 °C
+CPU temp (end):          59.40 °C
+Total PSS (start):       4133.68 MiB
+Total PSS (end):         4129.63 MiB
+========================================
+```
+With `MTE`:
+```bash
+========================================
+          CV BENCHMARK REPORT
+========================================
+Duration:                60s
+ObjectDetector:          6.22 FPS
+Visualiser:              4.11 FPS
+Average CPU usage:       71.18%
+CPU temp (start):        57.45 °C
+CPU temp (end):          60.37 °C
+Total PSS (start):       4136.56 MiB
+Total PSS (end):         4138.15 MiB
+========================================
+```
+
+As we can see, we are merely causing the processor to heat up more and work harder, without gaining any increase in FPS. Therefore, all callbacks within a node are executed within a single group with a `MutuallyExclusive` policy. All callbacks in this group are executed sequentially—regardless of the number of threads in the `MultiThreadedExecutor`.
+### SingleThreadedExecutor
+
+**Thread 1**
+```text
+[   Inference 1   ] [   Callback B    ] [   Inference 2   ]
+----------------------------------------------------------> Час
+```
+*all callbacks of this executor are executing in one thread.*
+
+---
+
+### MultiThreadedExecutor + default group
+
+```text
+T1 | [       Inference 1       ] [ . . . . . . . . . . . ]
+T2 | [ . . . . . . . . . . . . ] [      Inference 2      ]
+T3 | [ . . . . . . . . . . . Idle  . . . . . . . . . . . ]
+```
+*Various executor threads are available, but callbacks within the same MutuallyExclusive group do not overlap*
+
+
+So let's use `Reetrant` - commit
