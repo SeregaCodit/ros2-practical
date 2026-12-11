@@ -14,7 +14,14 @@ int main(int argc, char ** argv)
         auto node =
             std::make_shared<object_detector::ObjectDetector>();
 
-        rclcpp::spin(node);
+        rclcpp::executors::MultiThreadedExecutor executor(
+            rclcpp::ExecutorOptions{},
+            2
+        );
+
+        executor.add_node(node);
+        executor.spin();
+        
     } catch (const std::exception & ex){
         RCLCPP_FATAL(
             rclcpp::get_logger("object_detector"),
