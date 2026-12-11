@@ -30,7 +30,7 @@ def generate_launch_description():
         ),
 
         DeclareLaunchArgument(
-            "config_file",
+            "params_file",
             default_value=default_config,
             description="absolute path to camera configuration file"
         ),
