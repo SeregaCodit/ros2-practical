@@ -10,6 +10,7 @@
 
     input_size: 320
     num_threads: 2
+    inference_workers: 1
   
 
     num_classes: 80
@@ -17,3 +18,6 @@
 
     confidence_threshold: 0.5
     nms_threshold: 0.45
+
+    verbose: true
+    metrics_pub_period_sec: 5

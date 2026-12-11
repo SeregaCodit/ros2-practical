@@ -28,6 +28,10 @@ ObjectDetector::ObjectDetector(
 
     const auto params = param_listener_->get_params();
 
+    inference_slots_ = std::make_unique<InferenceSemaphore>(
+        params.inference_workers
+    );
+
     DetectorConfig config;
     config.model_param_path = params.model_param_path;
     config.model_bin_path = params.model_bin_path;
@@ -60,18 +64,38 @@ ObjectDetector::ObjectDetector(
     const double loading_ms = std::chrono::duration<double, std::milli>(
         Clock::now() - t_start).count();
 
+    
+    inference_group_ = create_callback_group(
+        rclcpp::CallbackGroupType::Reentrant
+    );
+
+    rclcpp::SubscriptionOptions sub_options;
+
+    sub_options.callback_group = inference_group_;
+    
     image_sub_ = create_subscription<Image>(
         "image_raw",
         robot_qos::image_raw_qos(),
-        std::bind(&ObjectDetector::on_image, this, std::placeholders::_1
-    ));
+        std::bind(&ObjectDetector::on_image, this, std::placeholders::_1),
+        sub_options
+    );
 
     detections_pub_ = create_publisher<DetectionArray>(
         "detection_result",
         robot_qos::detection_result_qos()
     );
+    
+    metrics_group_ = create_callback_group(
+        rclcpp::CallbackGroupType::MutuallyExclusive
+    );
 
-    window_started_ = Clock::now();
+    metrics_timer_ = create_wall_timer(
+        std::chrono::seconds(
+            static_cast<int>(params.metrics_pub_period_sec)
+        ),
+        std::bind(&ObjectDetector::publish_metrics, this),
+        metrics_group_
+    );
 
     RCLCPP_INFO(
         get_logger(),
@@ -117,12 +141,9 @@ void ObjectDetector::on_image(Image::ConstSharedPtr msg){
             std::chrono::duration<double, std::milli>(
                 Clock::now() - started).count();
 
-        ++processed_frames_;
-
-        update_metrics(result.timings, callback_ms);
+       metrics_.record_success(result.timings, callback_ms);
 
     } catch (const std::exception & ex){
-        ++failed_frames_;
 
         RCLCPP_ERROR_THROTTLE(
             get_logger(),
@@ -133,6 +154,7 @@ void ObjectDetector::on_image(Image::ConstSharedPtr msg){
         );
     }
 };
+
 
 ObjectDetector::DetectionArray
 ObjectDetector::mk_detection_msg(
@@ -177,28 +199,19 @@ ObjectDetector::mk_detection_msg(
 }
 
 
-void ObjectDetector::update_metrics(
-    const Timings & timings,
-    double callback_ms
-){
-    ++window_frames_;
+void ObjectDetector::publish_metrics()
+{
+    const auto params = param_listener_->get_params();
 
-    preprocessing_sum_ms_ += timings.preprocessing_ms;
-    inference_sum_ms_ += timings.inference_ms;
-    postprocessing_sum_ms_ += timings.postprocessing_ms;
-
-    callback_sum_ms_ += callback_ms;
-
-    const auto now = Clock::now();
-    const auto elapsed_sec = std::chrono::duration<double>(
-        now - window_started_).count();
-    
-    if (elapsed_sec <5.0){
+    if (!params.verbose){
         return;
     }
 
-    const double frames = static_cast<double>(window_frames_);
-    const double fps = frames / elapsed_sec;
+    const auto snapshot = metrics_.take_snapshot();
+
+    if (!snapshot) {
+        return;
+    }
 
     RCLCPP_INFO(
         get_logger(),
@@ -207,30 +220,37 @@ void ObjectDetector::update_metrics(
         "inference=%.2f ms | "
         "postprocess=%.2f ms | "
         "callback=%.2f ms | "
-        "processed=%llu | failed=%llu",
+        "processed=%llu | "
+        "failed=%llu | "
+        "dropped=%llu | "
+        "active=%lu | peak=%lu",
 
-        fps,
-
-        preprocessing_sum_ms_ / frames,
-        inference_sum_ms_ / frames,
-        postprocessing_sum_ms_ / frames,
-        callback_sum_ms_ / frames,
+        snapshot->fps,
+        snapshot->preprocessing_ms,
+        snapshot->inference_ms,
+        snapshot->postprocessing_ms,
+        snapshot->callback_ms,
 
         static_cast<unsigned long long>(
-            processed_frames_),
+            snapshot->processed_frames
+        ),
 
         static_cast<unsigned long long>(
-            failed_frames_));
-    
-    // reset metrics
-    window_frames_ = 0;
+            snapshot->failed_frames
+        ),
 
-    preprocessing_sum_ms_ = 0.0;
-    inference_sum_ms_ = 0.0;
-    postprocessing_sum_ms_ = 0.0;
-    callback_sum_ms_ = 0.0;
+        static_cast<unsigned long long>(
+            snapshot->dropped_frames
+        ),
 
-    window_started_ = now;
-};
+        active_inference_.load(
+            std::memory_order_relaxed
+        ),
+
+        peak_inference_.load(
+            std::memory_order_relaxed
+        )
+    );
+}
 
 } // namespace object_detector

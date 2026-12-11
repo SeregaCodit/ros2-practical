@@ -5,6 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <allocator.h>
 
 #include <opencv2/imgproc.hpp>
 
@@ -207,7 +208,7 @@ float NcnnDetector::intersection_over_union(
 std::vector<Detection> NcnnDetector::nms(
         std::vector<Detection> candidates,
         float threshold
-){
+) const {
     std::sort(
         candidates.begin(),
         candidates.end(),
@@ -258,7 +259,7 @@ std::vector<Detection> NcnnDetector::postprocess(
     const cv::Size & orig_size,
     float conf_thresold,
     float nms_threshold
-){
+) const {
     if (
         net_output.empty() ||
         net_output.dims != 2 ||
@@ -387,7 +388,10 @@ InferenceResult NcnnDetector::infer(
         const cv::Mat & bgr_img,
         float conf_threshold,
         float nms_threshold
-    ){
+    ) const {
+        thread_local ncnn::UnlockedPoolAllocator blob_allocator;
+        thread_local ncnn::PoolAllocator workspace_allocator;
+        
         InferenceResult result;
         LetterboxInfo letterbox{};
         
@@ -401,8 +405,12 @@ InferenceResult NcnnDetector::infer(
 
         // inference
         const auto t1 = Clock::now();
-                
+
         auto extractor = net_.create_extractor();
+
+        extractor.set_blob_allocator(&blob_allocator);
+
+        extractor.set_workspace_allocator(&workspace_allocator);
 
         if (extractor.input(
             config_.input_blob.c_str(),

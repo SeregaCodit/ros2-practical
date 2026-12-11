@@ -66,7 +66,7 @@ public:
         const cv::Mat & bgr_img,
         float conf_threshold,
         float nms_threshold
-    );
+    ) const;
 
 private:
     struct LetterboxInfo{
@@ -88,7 +88,7 @@ private:
         const cv::Size & orig_size,
         float conf_thresold,
         float nms_threshold
-    );
+    ) const;
 
 
     static float intersection_over_union(
@@ -100,10 +100,10 @@ private:
     std::vector<Detection> nms(
         std::vector<Detection> candidates,
         float threshold
-    );
+    ) const;
     
 
-    DetectorConfig config_;
+    const DetectorConfig config_;
     ncnn::Net net_;
 };
 } // namespace object_detector

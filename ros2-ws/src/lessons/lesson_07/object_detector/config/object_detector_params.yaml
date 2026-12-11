@@ -36,6 +36,14 @@ object_detector_parameters:
     description: "Count of threads NCNN model works in. Positive, actually equals a half of CPU cores count"
     validation:
       bounds<>: [1, 4]
+
+  inference_workers:
+    type: int
+    default_value: 1
+    read_only: true
+    description: "Maximum number of concurrent inference callbacks"
+    validation:
+      bounds<>: [1, 4]
   
   num_classes:
     type: int
@@ -79,3 +87,16 @@ object_detector_parameters:
     description: "IoU threshold for NMS"
     validation:
       bounds<>: [0.0, 1.0]
+
+  verbose:
+    type: bool
+    default_value: true
+    description: "show metrics"
+
+  metrics_pub_period_sec:
+    type: int
+    default_value: 5
+    read_only: true
+    description: "Inference metrics publishing period in seconds"
+    validation:
+      bounds<>: [1, 10]

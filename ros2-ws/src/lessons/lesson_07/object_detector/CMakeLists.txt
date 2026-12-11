@@ -33,6 +33,7 @@ add_executable(object_detector
   src/main.cpp
   src/ncnn_detector.cpp
   src/object_detector.cpp
+  src/detector_metrics.cpp
 )
 
 target_include_directories(object_detector
