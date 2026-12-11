@@ -1,6 +1,6 @@
 /**/visualiser:
   ros__parameters:
-    sync_queue_size: 4
+    sync_queue_size: 20
 
     model_metadata_path: "/ros2-ws/assets/cv_models/yolo26n_ncnn_model/metadata.yaml"
 

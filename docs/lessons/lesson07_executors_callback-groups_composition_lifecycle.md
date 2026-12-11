@@ -135,7 +135,7 @@ Executor: SingleThreadedExecutor
 | Failed frames | 0 | 0 | 0 |
 
 
-# Visualiser baseline - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/4713066b2ce6d4e79e1792b998b5311ac6a944fb) 
+## Visualiser baseline - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/4713066b2ce6d4e79e1792b998b5311ac6a944fb) 
 add `yaml_cpp_vendor` to `apt install` command in Dockerfile and rebuild - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/3a9854bafc70ae44cfb6061f9a95a787d4b943c8)
 
 As we can see, the `visualiser` receives detection results and images in two separate messages. However, they may not arrive simultaneously, nor necessarily in the same sequence. Therefore, we need to match each image with its corresponding detection results. In the `mk_detection_msg` method of the `ObjectDetector` class, we already copy the header from the image into the header of the message containing the detection results:
@@ -205,7 +205,7 @@ check bandwitch:
 
 set `jpeg_quality` to 80 in detection visualiser config file
 
-# ProcessManager baseline 
+## ProcessManager baseline 
 add ProcessState message to system interfaces - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/12aa7e64bf8f14f4070191c4112bdfd65d59f86e)
 
 Modification of the baseline: refactoring `CVState Manager` into an independant and reusable `ProcessManager` component  integrated via a simple `ArmingState Adapter`. This will enable us to run any sub-processes within the system in the future.
@@ -253,7 +253,7 @@ expected result is like:
   28177   28099   28177 S    /usr/bin/sleep 3600
 ```
 
-# ArmingStateAdapter
+## ArmingStateAdapter
 launch robot bringup:
 ```bash
 ros2 launch robot_bringup robot.launch.py
@@ -277,3 +277,40 @@ ros2 launch process_manager process_manager.launch.py \
 Observe the result in `Foxglove` via `/cv/visualiser/processed_image` topic in `Image` panel, `TopicGraph`, `RawMsgs` pannels.
 
 Now, when the system is armed, our process manager launches the `cv system` process group, and when it is disarmed, it terminates that group. Furthermore, if the "arming state manager" is not running, the "arming state adapter" will publish a `trigger` value of `false`.
+
+baseline source code - [here](https://github.com/SeregaCodit/ros2-practical/releases/tag/lesson-07-baseline)
+
+## Benchmark
+install:
+```bash
+sudo apt install sysstat
+```
+
+```bash
+cd scripts
+```
+```bash
+chmod +x benchmark.sh
+```
+
+
+Now let`s get benchmark of the whole running system:
+```bash
+ros2 launch robot_bringup robot.launch.py
+```
+arm the system by button, and get around 15 seconds for warmup. Then start the test:
+```bash
+./benchmark.sh 60 /robot_01/subsystem/cv
+```
+
+
+| Callback Threads | NCNN threads | FPS detector | FPS visualiser | Average CPU usage | CPU temp (start) | CPU temp (end) | Total PSS (start) | Total PSS (end) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 1 | 5.08 | 4.58 | 48.51 | 53.56 | 57.45 | 3292.66 | 3293.32 |
+| 1 | 2 | 5.86 | 4.81 | 66.42 | 57.94 | 59.89 | 3334.52 | 3312.8 |
+| 1 | 3 | 5.43 | 4.7 | 68.83 | 57.45 | 60.37 | 3290.17 | 3292.35 |
+| 1 | 4 | 4.95 | 4.28 | 79.59 | 59.4 | 62.81 | 3300.09 | 3303.3 |
+
+# Executors
+We can and should increase the FPS. Currently, `ObjectDetector` cannot keep up with processing all the frames coming from the camera driver. At the moment, `ObjectDetector` operates in single-threaded mode, which means all callbacks are executed sequentially. Let’s try executing the inference callback using multiple threads.
+change `SingleThreadExecutor` (default executor when we call `rclcpp::spin(node);`) to `MultiThreadedExecutor` - commit
