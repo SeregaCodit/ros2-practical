@@ -368,4 +368,126 @@ T3 | [ . . . . . . . . . . . Idle  . . . . . . . . . . . ]
 *Various executor threads are available, but callbacks within the same MutuallyExclusive group do not overlap*
 
 
-So let's use `Reetrant` - commit
+### MultiThreadedExecutor + Reentrant group
+
+```text
+T1 | [        Frame 1        ] . . . . [    Frame 4    ]
+T2 | . . . . . [           Frame 2           ] . . . . .
+T3 | . . . . . . . . . . . [          Frame 3          ]
+-------------------------------------------------------->
+```
+
+*Multiple frames can be processed simultaneously. Completion does not necessarily occur in the order of arrival.*
+
+### WOW oO
+We attempted to implement concurrent processing of multiple frames in ObjectDetector using ROS 2, utilizing a `MultiThreadedExecutor`, a `ReentrantCallbackGroup`, and an `std::counting_semaphore` to limit the number of simultaneous NCNN inferences. The goal was to increase the FPS and reduce end-to-end latency.
+
+Experiments revealed that, despite the use of different executor threads, subscription callback invocations are executed sequentially (peak=1). An analysis of the `rclcpp` source code in ROS 2 Lyrical uncovered an internal `std::recursive_mutex` within `AnySubscriptionCallback::dispatch()`, which serializes the execution of a single subscription callback—even when a Reentrant Callback Group is used.
+
+```bash
+grep -n -C 5 'callback_lock' \
+    /opt/ros/lyrical/include/rclcpp/rclcpp/any_subscription_callback.hpp
+479-  }
+480-
+481-  /// Disable the callback from being called during dispatch.
+482-  void disable()
+483-  {
+484:    std::unique_lock<std::recursive_mutex> callback_lock(callback_mutex_);
+485-    callback_disabled_.store(true);
+486-  }
+487-
+488-  /// Enable the callback to be called during dispatch.
+489-  void enable()
+490-  {
+491:    std::unique_lock<std::recursive_mutex> callback_lock(callback_mutex_);
+492-    callback_disabled_.store(false);
+493-  }
+494-
+495-  std::unique_ptr<ROSMessageType, ROSMessageTypeDeleter>
+496-  create_ros_unique_ptr_from_ros_shared_ptr_message(
+--
+560-    void>::type
+561-  dispatch(
+562-    std::shared_ptr<ROSMessageType> message,
+563-    const rclcpp::MessageInfo & message_info)
+564-  {
+565:    std::unique_lock<std::recursive_mutex> callback_lock(callback_mutex_);
+566-    if (callback_disabled_.load()) {
+567-      return;
+568-    }
+569-    TRACETOOLS_TRACEPOINT(callback_start, static_cast<const void *>(this), false);
+570-    // Check if the variant is "unset", throw if it is.
+--
+664-  void
+665-  dispatch(
+666-    std::shared_ptr<const rclcpp::SerializedMessage> serialized_message,
+667-    const rclcpp::MessageInfo & message_info)
+668-  {
+669:    std::unique_lock<std::recursive_mutex> callback_lock(callback_mutex_);
+670-    if (callback_disabled_.load()) {
+671-      return;
+672-    }
+673-    TRACETOOLS_TRACEPOINT(callback_start, static_cast<const void *>(this), false);
+674-    // Check if the variant is "unset", throw if it is.
+--
+747-  void
+748-  dispatch_intra_process(
+749-    std::shared_ptr<const SubscribedType> message,
+750-    const rclcpp::MessageInfo & message_info)
+751-  {
+752:    std::unique_lock<std::recursive_mutex> callback_lock(callback_mutex_);
+753-    if (callback_disabled_.load()) {
+754-      return;
+755-    }
+756-    TRACETOOLS_TRACEPOINT(callback_start, static_cast<const void *>(this), true);
+757-    // Check if the variant is "unset", throw if it is.
+--
+881-  void
+882-  dispatch_intra_process(
+883-    std::unique_ptr<SubscribedType, SubscribedTypeDeleter> message,
+884-    const rclcpp::MessageInfo & message_info)
+885-  {
+886:    std::unique_lock<std::recursive_mutex> callback_lock(callback_mutex_);
+887-    if (callback_disabled_.load()) {
+888-      return;
+889-    }
+890-    TRACETOOLS_TRACEPOINT(callback_start, static_cast<const void *>(this), true);
+891-    // Check if the variant is "unset", throw if it is.
+```
+
+**So, we cannot use the same callback concurrently, but we can create our own thread pool. Separate callbacks in `Reentrant` group and in separate `MutuallyExclusive` groups will be executed concurently**
+
+Executor-Driven inference implementation tag - [here](https://github.com/SeregaCodit/ros2-practical/releases/tag/lesson07-executor-inference)
+
+## Dedicated inference - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/fd8ee4ded3e7aea8b8e81a7df728449b1b72d457)
+
+
+| Callback Threads | NCNN threads | FPS detector | FPS visualiser | Average CPU usage | CPU temp (start) | CPU temp (end) | Total PSS (start) | Total PSS (end) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 1 | 5.02 | 3.54 | 51.02 | 55.99 | 60.37 | 3819.27 | 3825.94 |
+| 1 | 2 | 5.58 | 4.63 | 59.46 | 61.84 | 63.3 | 3668.05 | 3673.08 |
+| 1 | 3 | 6.13 | 4.16 | 66.55 | 61.35 | 64.76 | 3681 | 3677.96 |
+| 1 | 4 | 5.8 | 4.74 | 69.25 | 63.78 | 64.27 | 3689.86 | 3691.03 |
+| 2 | 1 | 5.89 | 4.86 | 59.94 | 64.76 | 64.76 | 3694 | 3700 |
+| 2 | 2 | 5.93 | 4.89 | 68.01 | 62.81 | 66.22 | 3700 | 3703 |
+| 2 | 3 | 6.1 | 4.35 | 71.16 | 63.78 | 66.7 | 3707 | 3711 |
+| 2 | 4 | 5.85 | 4.72 | 71.08 | 64.76 | 64.76 | 3716 | 3723 |
+| 3 | 1 | 6.62 | 4.59 | 71.19 | 66.22 | 68.17 | 3733 | 3734 |
+| 3 | 2 | 6.57 | 4.32 | 74.84 | 63.3 | 65.73 | 3737 | 3714 |
+| 3 | 3 | 5.87 | 4.76 | 68.16 | 63.78 | 64.27 | 3725 | 3734 |
+| 3 | 4 | 5.75 | 4.68 | 72.96 | 62.81 | 66.22 | 3748 | 3751 |
+| 4 | 1 | 6.23 | 4.35 | 66.49 | 65.24 | 66.7 | 3771 | 3770 |
+| 4 | 2 | 6.62 | 4.4 | 72.8 | 64.24 | 67.68 | 3778 | 3783 |
+| 4 | 3 | 5.71 | 4.79 | 66.95 | 64.27 | 65.24 | 3780 | 3787 |
+| 4 | 4 | 5.66 | 4.52 | 72.29 | 65.24 | 65.73 | 3955 | 3767 |
+
+### conclusion:
+Based on benchmark results for 16 configurations—evaluated while running the full system via `robot_bringup`—concurrent inference yielded a 31.9% performance boost for the `ObjectDetector`, increasing throughput from 5.02 to 6.62 FPS. Further increasing the number of inference workers and NCNN threads did not result in proportional performance gains; instead, it increased the CPU load.
+
+The configuration with `inference_workers: 2` and `num_threads: 1` was identified as the most balanced, delivering 5.89 FPS for the `ObjectDetector` and 4.86 FPS for the `Visualiser`, with a total CPU load of 59.94%.
+
+
+It has been found that increasing the performance of the ObjectDetector does not guarantee a corresponding increase in the performance of the Visualiser. This underscores the need for further optimization of message synchronization, chronological ordering of results, and inter-domain communication.
+
+
+With the introduction of multithreading, another task has arisen: the chronological ordering of frames in the 'visualiser'
