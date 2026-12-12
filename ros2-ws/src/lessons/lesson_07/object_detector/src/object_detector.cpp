@@ -1,5 +1,6 @@
 #include "object_detector/object_detector.hpp"
-
+#include "object_detector/semaphore_permit.hpp"
+#include "object_detector/inference_activity.hpp"
 
 #include <functional>
 #include <stdexcept>
@@ -75,7 +76,7 @@ ObjectDetector::ObjectDetector(
     
     image_sub_ = create_subscription<Image>(
         "image_raw",
-        robot_qos::image_raw_qos(),
+        robot_qos::image_raw_qos().keep_last(5),
         std::bind(&ObjectDetector::on_image, this, std::placeholders::_1),
         sub_options
     );
@@ -101,17 +102,31 @@ ObjectDetector::ObjectDetector(
         get_logger(),
         "ObjectDetector initialized: "
         "model load=%.2f ms, input=%dx%d, "
-        "NCNN threads=%d",
+        "NCNN threads=%d "
+        "inference_workers=%d",
         loading_ms,
         config.input_size,
         config.input_size,
-        config.num_threads);
+        config.num_threads,
+        static_cast<int>(params.inference_workers)
+    );
 
 };
 
-
 void ObjectDetector::on_image(Image::ConstSharedPtr msg){
     const auto started = Clock::now();
+
+    SemaphorePermit<4> permit(*inference_slots_);
+
+    if (!permit) {
+        metrics_.record_drop();
+        return;
+    }
+
+    InferenceActivity activity(
+        active_inference_,
+        peak_inference_
+    );
 
     try{
         const auto params = param_listener_->get_params();
@@ -145,10 +160,10 @@ void ObjectDetector::on_image(Image::ConstSharedPtr msg){
 
     } catch (const std::exception & ex){
 
-        RCLCPP_ERROR_THROTTLE(
+        metrics_.record_failure();
+
+        RCLCPP_ERROR(
             get_logger(),
-            *get_clock(),
-            2000,
             "frame processing failed: %s",
             ex.what()
         );
@@ -159,7 +174,7 @@ void ObjectDetector::on_image(Image::ConstSharedPtr msg){
 ObjectDetector::DetectionArray
 ObjectDetector::mk_detection_msg(
     const Image & image,
-    const std::vector<Detection> & detections)const
+    const std::vector<Detection> & detections) const
 {
     DetectionArray output;
 
@@ -203,13 +218,14 @@ void ObjectDetector::publish_metrics()
 {
     const auto params = param_listener_->get_params();
 
-    if (!params.verbose){
+    
+    const auto snapshot = metrics_.take_snapshot();
+    
+    if (!snapshot) {
         return;
     }
 
-    const auto snapshot = metrics_.take_snapshot();
-
-    if (!snapshot) {
+    if (!params.verbose){
         return;
     }
 
@@ -223,7 +239,7 @@ void ObjectDetector::publish_metrics()
         "processed=%llu | "
         "failed=%llu | "
         "dropped=%llu | "
-        "active=%lu | peak=%lu",
+        "active=%u | peak=%u",
 
         snapshot->fps,
         snapshot->preprocessing_ms,

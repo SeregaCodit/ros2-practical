@@ -44,7 +44,15 @@ object_detector_parameters:
     description: "Maximum number of concurrent inference callbacks"
     validation:
       bounds<>: [1, 4]
-  
+
+  executor_threads:
+    type: int
+    default_value: 2
+    description: "Number of threads in the standalone ROS executor"
+    read_only: true
+    validation:
+      bounds<>: [1, 4]
+    
   num_classes:
     type: int
     default_value: 80

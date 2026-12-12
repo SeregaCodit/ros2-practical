@@ -57,8 +57,8 @@ private:
     rclcpp::TimerBase::SharedPtr metrics_timer_;
 
 
-    std::atomic<std::uint64_t> active_inference_{0};
-    std::atomic<std::uint64_t> peak_inference_{0};
+    std::atomic<std::uint32_t> active_inference_{0};
+    std::atomic<std::uint32_t> peak_inference_{0};
 
     DetectorMetrics metrics_;
 

@@ -9,8 +9,10 @@
     vulcan_compute: false
 
     input_size: 320
-    num_threads: 2
-    inference_workers: 1
+
+    executor_threads: 4
+    num_threads: 1
+    inference_workers: 2
   
 
     num_classes: 80

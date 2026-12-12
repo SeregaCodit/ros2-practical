@@ -44,7 +44,7 @@ std::optional<MetricsSnapshot> DetectorMetrics::take_snapshot()
             now - window_started_
         ).count();
 
-    if (elapsed_sec < 5.0) {
+    if (elapsed_sec < 0.0) {
         return std::nullopt;
     }
 
