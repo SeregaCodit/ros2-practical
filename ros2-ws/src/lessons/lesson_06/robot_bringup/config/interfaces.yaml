@@ -11,3 +11,8 @@
 /**/interfaces/controllers/led_arm_disarm_indication_controller:
   ros__parameters:
     state_pub_ms: 100
+
+# SYSTEMS
+/**/interfaces/adapters/state/arming_state_adapter:
+  ros__parameters:
+    trigger_pub_ms: 250

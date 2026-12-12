@@ -1,0 +1,7 @@
+{
+    "cmake.sourceDirectory": "/ros2-ws/src/course_utils",
+    "python.defaultInterpreterPath": "/opt/robot-venv/bin/python3",
+    "python.analysis.extraPaths": [
+        "/opt/ros/lyrical/lib/python3.14/site-packages"
+    ]
+}

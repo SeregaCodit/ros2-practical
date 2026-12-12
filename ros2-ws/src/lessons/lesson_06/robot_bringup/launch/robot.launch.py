@@ -14,6 +14,7 @@ def generate_launch_description():
     hardware_params = LaunchConfiguration("hardware_params")
     interfaces_params = LaunchConfiguration("interfaces_params")
     safety_params = LaunchConfiguration("safety_params")
+    subsystems_params = LaunchConfiguration("subsystems_params")
 
     package_share = FindPackageShare("robot_bringup")
 
@@ -71,10 +72,16 @@ def generate_launch_description():
             default_value=get_default_params("safety.yaml"),
             description="Params configuration for safety subsystem"
         ),
+        DeclareLaunchArgument(
+            "subsystems_params",
+            default_value=get_default_params("subsystems.yaml"),
+            description="Params configuration for subsystems managment subsystem"
+        ),
 
         include_launch("hardware.launch.py", params=hardware_params),
         include_launch("safety.launch.py", params=safety_params),
         include_launch("interfaces.launch.py", params=interfaces_params),
-        include_launch("actions.launch.py", params=actions_params)
+        include_launch("actions.launch.py", params=actions_params),
+        include_launch("subsystem_control.launch.py", params=subsystems_params)
 
     ])

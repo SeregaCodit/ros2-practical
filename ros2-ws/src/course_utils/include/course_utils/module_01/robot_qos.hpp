@@ -43,4 +43,33 @@ namespace robot_qos{
         // they will ignore previous adapter messages
         .durability_volatile();
     }
+
+    inline rclcpp::QoS image_raw_qos(){
+        return rclcpp::SensorDataQoS().keep_last(1);
+    }
+
+    inline rclcpp::QoS image_processed_qos(){
+        return rclcpp::SensorDataQoS().keep_last(1);
+    }
+
+    inline rclcpp::QoS detection_result_qos(){
+        return rclcpp::ServicesQoS().keep_last(1);
+    }
+
+    inline rclcpp::QoS state_adapter_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(1)
+        )
+        .reliable()
+        .durability_volatile();
+    }
+
+    inline rclcpp::QoS process_manager_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(1)
+        )
+        .reliable()
+        .transient_local();
+    }
+    
 } // namespace robot_qos

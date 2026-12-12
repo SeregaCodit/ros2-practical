@@ -1,0 +1,9 @@
+adapter_parameters:
+
+  trigger_pub_ms:
+    type: int
+    default_value: 200
+    read_only: true
+    description: "period of trigger message publishing"
+    validation:
+      bounds<>: [10, 2000]

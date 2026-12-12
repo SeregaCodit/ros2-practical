@@ -1,0 +1,25 @@
+/**/object_detector:
+  ros__parameters:
+    model_param_path: "/ros2-ws/assets/cv_models/yolo26n_ncnn_model/model.ncnn.param"
+    model_bin_path: "/ros2-ws/assets/cv_models/yolo26n_ncnn_model/model.ncnn.bin"
+
+    input_blob: "in0"
+    output_blob: "out0"
+    enable_fp16_opt: false
+    vulcan_compute: false
+
+    input_size: 320
+
+    executor_threads: 4
+    num_threads: 1
+    inference_workers: 2
+  
+
+    num_classes: 80
+    max_detections: 10
+
+    confidence_threshold: 0.5
+    nms_threshold: 0.45
+
+    verbose: true
+    metrics_pub_period_sec: 5

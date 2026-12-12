@@ -1,0 +1,13 @@
+/**/visualiser:
+  ros__parameters:
+    sync_queue_size: 20
+
+    model_metadata_path: "/ros2-ws/assets/cv_models/yolo26n_ncnn_model/metadata.yaml"
+
+    jpeg_quality: 80
+
+    bbox_thickness: 2
+    font_scale: 0.5
+
+    show_class_name: true
+    show_confidence: true

@@ -55,6 +55,17 @@ class GraphNames:
         self.arming_state = get_abs_name(
             namespace, "system/state/arming_state"
         )
+
+        # ===== SYSTEM MANAGMENT =====
+
+        self.cv_system_trigger = get_abs_name(
+            namespace, "subsystem/cv_system/trigger"
+        )
+
+        self.cv_system_state = get_abs_name(
+            namespace, "subsystem/cv_system/state"
+        )
+
         
 
     
