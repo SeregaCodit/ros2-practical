@@ -28,30 +28,6 @@ object_detector_parameters:
     description: "Model input size. Check: cat PATH_TO_MPDEL_METADATA/metadata.yaml"
     validation:
       bounds<>: [32, 1280]
-
-  num_threads:
-    type: int
-    default_value: 2
-    read_only: true
-    description: "Count of threads NCNN model works in. Positive, actually equals a half of CPU cores count"
-    validation:
-      bounds<>: [1, 4]
-
-  inference_workers:
-    type: int
-    default_value: 1
-    read_only: true
-    description: "Maximum number of concurrent inference callbacks"
-    validation:
-      bounds<>: [1, 4]
-
-  executor_threads:
-    type: int
-    default_value: 2
-    description: "Number of threads in the standalone ROS executor"
-    read_only: true
-    validation:
-      bounds<>: [1, 4]
     
   num_classes:
     type: int
@@ -108,3 +84,28 @@ object_detector_parameters:
     description: "Inference metrics publishing period in seconds"
     validation:
       bounds<>: [1, 10]
+
+  # PARALLELISM
+  num_threads:
+    type: int
+    default_value: 2
+    read_only: true
+    description: "Count of threads NCNN model works in. Positive, actually equals a half of CPU cores count"
+    validation:
+      bounds<>: [1, 4]
+
+  inference_workers:
+    type: int
+    default_value: 1
+    read_only: true
+    description: "Maximum number of concurrent inference callbacks"
+    validation:
+      bounds<>: [1, 4]
+
+  executor_threads:
+    type: int
+    default_value: 2
+    description: "Number of threads in the standalone ROS executor"
+    read_only: true
+    validation:
+      bounds<>: [1, 4]

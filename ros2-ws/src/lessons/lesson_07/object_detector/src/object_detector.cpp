@@ -1,5 +1,4 @@
 #include "object_detector/object_detector.hpp"
-#include "object_detector/semaphore_permit.hpp"
 #include "object_detector/inference_activity.hpp"
 
 #include <functional>
@@ -28,10 +27,6 @@ ObjectDetector::ObjectDetector(
     );
 
     const auto params = param_listener_->get_params();
-
-    inference_slots_ = std::make_unique<InferenceSemaphore>(
-        params.inference_workers
-    );
 
     DetectorConfig config;
     config.model_param_path = params.model_param_path;
@@ -65,27 +60,30 @@ ObjectDetector::ObjectDetector(
     const double loading_ms = std::chrono::duration<double, std::milli>(
         Clock::now() - t_start).count();
 
-    
-    inference_group_ = create_callback_group(
-        rclcpp::CallbackGroupType::Reentrant
-    );
-
-    rclcpp::SubscriptionOptions sub_options;
-
-    sub_options.callback_group = inference_group_;
-    
-    image_sub_ = create_subscription<Image>(
-        "image_raw",
-        robot_qos::image_raw_qos().keep_last(5),
-        std::bind(&ObjectDetector::on_image, this, std::placeholders::_1),
-        sub_options
-    );
-
+    // DETECTION PUBLISHER
     detections_pub_ = create_publisher<DetectionArray>(
         "detection_result",
         robot_qos::detection_result_qos()
     );
+
+    // IMAGE SUBSCRIPTION
+    // separate ME groups are executing concurently
+    image_group_ = create_callback_group( 
+        rclcpp::CallbackGroupType::MutuallyExclusive
+    );
+
+    rclcpp::SubscriptionOptions sub_options;
+
+    sub_options.callback_group = image_group_;
     
+    image_sub_ = create_subscription<Image>(
+        "image_raw",
+        robot_qos::image_raw_qos(),
+        std::bind(&ObjectDetector::on_image, this, std::placeholders::_1),
+        sub_options
+    );
+
+    // METRICS TIMER
     metrics_group_ = create_callback_group(
         rclcpp::CallbackGroupType::MutuallyExclusive
     );
@@ -98,38 +96,51 @@ ObjectDetector::ObjectDetector(
         metrics_group_
     );
 
+    // WORKERS
+    const auto inference_workers = static_cast<std::size_t>(
+        params.inference_workers
+    );
+
+    start_workers(inference_workers);
+
     RCLCPP_INFO(
         get_logger(),
         "ObjectDetector initialized: "
         "model load=%.2f ms, input=%dx%d, "
         "NCNN threads=%d "
-        "inference_workers=%d",
+        "inference_workers=%zu",
         loading_ms,
         config.input_size,
         config.input_size,
         config.num_threads,
-        static_cast<int>(params.inference_workers)
+        inference_workers
     );
 
 };
 
-void ObjectDetector::on_image(Image::ConstSharedPtr msg){
+
+ObjectDetector::~ObjectDetector()
+{
+    stop_workers();
+}
+
+
+void ObjectDetector::process_frame(
+    Image::ConstSharedPtr msg,
+    std::stop_token stop_token,
+    double queue_wait_ms
+)
+{
     const auto started = Clock::now();
-
-    SemaphorePermit<4> permit(*inference_slots_);
-
-    if (!permit) {
-        metrics_.record_drop();
-        return;
-    }
 
     InferenceActivity activity(
         active_inference_,
         peak_inference_
     );
 
-    try{
-        const auto params = param_listener_->get_params();
+    try {
+        const auto params =
+            param_listener_->get_params();
 
         const auto cv_image = cv_bridge::toCvShare(
             msg,
@@ -138,7 +149,7 @@ void ObjectDetector::on_image(Image::ConstSharedPtr msg){
 
         const auto result = detector_->infer(
             cv_image->image,
-            static_cast<float>( // double by default
+            static_cast<float>(
                 params.confidence_threshold
             ),
             static_cast<float>(
@@ -146,28 +157,120 @@ void ObjectDetector::on_image(Image::ConstSharedPtr msg){
             )
         );
 
+        if (stop_token.stop_requested() || !rclcpp::ok(
+                get_node_base_interface()->get_context()
+            )
+        ) {
+            return;
+        }
+
         auto output = mk_detection_msg(
             *msg,
             result.detections
         );
 
         detections_pub_->publish(output);
-        const double callback_ms = 
+
+        const double processing_ms =
             std::chrono::duration<double, std::milli>(
-                Clock::now() - started).count();
+                Clock::now() - started
+            ).count();
 
-       metrics_.record_success(result.timings, callback_ms);
+        metrics_.record_success(
+            result.timings,
+            processing_ms,
+            queue_wait_ms
+        );
 
-    } catch (const std::exception & ex){
+    } catch (const std::exception & ex) {
 
         metrics_.record_failure();
 
         RCLCPP_ERROR(
             get_logger(),
-            "frame processing failed: %s",
+            "Frame processing failed: %s",
             ex.what()
         );
     }
+}
+
+
+void ObjectDetector::worker_loop(
+    std::stop_token stop_token
+){
+    while (!stop_token.stop_requested()){
+        
+        auto frame = frame_queue_.pop(stop_token);
+
+        if (!frame || stop_token.stop_requested()){
+            break;
+        }
+
+        const double queue_wait_ms =
+            std::chrono::duration<double, std::milli>(
+                Clock::now() - frame->recived_at
+            ).count();
+
+        process_frame(
+            std::move(frame->image),
+            stop_token,
+            queue_wait_ms
+        );
+    }
+}
+
+
+void ObjectDetector::start_workers(std::size_t count)
+{
+    workers_.reserve(count);
+
+    for (std::size_t i = 0; i < count; ++i) {
+        workers_.emplace_back(
+            [this](std::stop_token stop_token){
+                worker_loop(stop_token);
+            }
+        );
+    }
+
+    RCLCPP_INFO(
+        get_logger(),
+        "Started %zu inference workers",
+        workers_.size()
+    );
+}
+
+
+void ObjectDetector::stop_workers()
+{
+    for (auto & worker : workers_){
+        worker.request_stop();
+    }
+
+    frame_queue_.close();
+
+    for (auto & worker : workers_) {
+        if (worker.joinable()) {
+            worker.join();
+        }
+    }
+
+    workers_.clear();
+}
+
+
+void ObjectDetector::on_image(Image::ConstSharedPtr msg){
+    const auto result = 
+        frame_queue_.push(
+            PendingFrame{
+                std::move(msg),
+                Clock::now()
+            }
+        );
+
+    if (result == FrameQueue::PushResult::REPLACED) {
+        metrics_.record_drop();
+    }
+
 };
 
 
@@ -235,7 +338,8 @@ void ObjectDetector::publish_metrics()
         "preprocess=%.2f ms | "
         "inference=%.2f ms | "
         "postprocess=%.2f ms | "
-        "callback=%.2f ms | "
+        "frame_processing=%.2f ms | "
+        "queue_wait=%.2f ms | "
         "processed=%llu | "
         "failed=%llu | "
         "dropped=%llu | "
@@ -245,7 +349,8 @@ void ObjectDetector::publish_metrics()
         snapshot->preprocessing_ms,
         snapshot->inference_ms,
         snapshot->postprocessing_ms,
-        snapshot->callback_ms,
+        snapshot->processing_ms,
+        snapshot->queue_wait_ms,
 
         static_cast<unsigned long long>(
             snapshot->processed_frames

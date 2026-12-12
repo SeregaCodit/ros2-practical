@@ -4,7 +4,8 @@ namespace object_detector {
 
 void DetectorMetrics::record_success(
     const Timings & timings,
-    double callback_ms
+    double processing_ms,
+    double queue_wait_ms
 ){
     std::lock_guard lock(mutex_);
 
@@ -14,8 +15,9 @@ void DetectorMetrics::record_success(
     preprocessing_sum_ms_ += timings.preprocessing_ms;
     inference_sum_ms_ += timings.inference_ms;
     postprocessing_sum_ms_ += timings.postprocessing_ms;
+    queue_wait_sum_ms_ += queue_wait_ms;
 
-    callback_sum_ms_ += callback_ms;
+    processing_sum_ms_ += processing_ms;
 }
 
 
@@ -71,8 +73,11 @@ std::optional<MetricsSnapshot> DetectorMetrics::take_snapshot()
         snapshot.postprocessing_ms =
             postprocessing_sum_ms_ / frames;
 
-        snapshot.callback_ms =
-            callback_sum_ms_ / frames;
+        snapshot.processing_ms =
+            processing_sum_ms_ / frames;
+        
+        snapshot.queue_wait_ms =
+            queue_wait_sum_ms_ / frames;
     }
 
     window_frames_ = 0;
@@ -80,7 +85,8 @@ std::optional<MetricsSnapshot> DetectorMetrics::take_snapshot()
     preprocessing_sum_ms_ = 0.0;
     inference_sum_ms_ = 0.0;
     postprocessing_sum_ms_ = 0.0;
-    callback_sum_ms_ = 0.0;
+    processing_sum_ms_ = 0.0;
+    queue_wait_sum_ms_ = 0.0; 
 
     window_started_ = now;
 

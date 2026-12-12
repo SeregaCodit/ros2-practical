@@ -16,6 +16,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(course_utils REQUIRED)
+find_package(Threads REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 
 find_package(OpenCV
@@ -52,6 +53,7 @@ target_link_libraries(object_detector
     ${OpenCV_LIBS}
     object_detector_params
     course_utils::course_utils
+    Threads::Threads
 )
 
 install(

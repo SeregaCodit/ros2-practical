@@ -21,7 +21,8 @@ struct MetricsSnapshot
     double preprocessing_ms{};
     double inference_ms{};
     double postprocessing_ms{};
-    double callback_ms{};
+    double processing_ms{};
+    double queue_wait_ms{};
 };
 
 class DetectorMetrics final
@@ -29,7 +30,8 @@ class DetectorMetrics final
 public:
     void record_success(
         const Timings & timings,
-        double callback_ms
+        double processing_ms,
+        double queue_wait_ms
     );
 
     void record_failure();
@@ -51,7 +53,8 @@ private:
     double preprocessing_sum_ms_{0.0};
     double inference_sum_ms_{0.0};
     double postprocessing_sum_ms_{0.0};
-    double callback_sum_ms_{0.0};
+    double processing_sum_ms_{0.0};
+    double queue_wait_sum_ms_{0.0};
 
     Clock::time_point window_started_{Clock::now()};
 };
