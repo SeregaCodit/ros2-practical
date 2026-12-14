@@ -10,6 +10,7 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <depend>rclcpp</depend>
+  <depend>rclcpp_component</depend>
   <depend>vision_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>generate_parameter_library</depend>

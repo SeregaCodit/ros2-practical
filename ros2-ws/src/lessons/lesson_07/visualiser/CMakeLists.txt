@@ -8,6 +8,7 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(vision_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(generate_parameter_library REQUIRED)
@@ -27,28 +28,53 @@ generate_parameter_library(visualiser_params
   config/visualiser_params.yaml
 )
 
-add_executable(visualiser
-  src/main.cpp
+add_library(visualiser_component SHARED
   src/visualiser.cpp
+  src/register_component.cpp
 )
 
-target_include_directories(visualiser
-  PRIVATE
-    include
+target_include_directories(visualiser_component
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     ${OpenCV_INCLUDE_DIRS}
+)
+
+target_link_libraries(visualiser_component
+  PUBLIC
+    rclcpp::rclcpp
+    ${sensor_msgs_TARGETS}
+    ${vision_msgs_TARGETS}
+    message_filters::message_filters
+    visualiser_params
+    ${OpenCV_LIBS}
+  PRIVATE
+    rclcpp_components::component
+    cv_bridge::cv_bridge
+    course_utils::course_utils
+    yaml-cpp::yaml-cpp
+)
+
+rclcpp_components_register_nodes(
+  visualiser_component
+  "visualiser::DetectionVisualiser"
+)
+
+# STANDALONE EXECUTABLE
+add_executable(visualiser
+  src/main.cpp
 )
 
 target_link_libraries(visualiser
   PRIVATE
-    rclcpp::rclcpp
-    ${sensor_msgs_TARGETS}
-    ${vision_msgs_TARGETS}
-    cv_bridge::cv_bridge
-    message_filters::message_filters
-    course_utils::course_utils
-    visualiser_params
-    yaml-cpp::yaml-cpp
-    ${OpenCV_LIBS}
+    visualiser_component
+)
+
+# INSTALLATION
+install(
+  TARGETS visualiser_component
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
 )
 
 install(
