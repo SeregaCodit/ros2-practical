@@ -271,12 +271,23 @@ void DetectionVisualiser::draw_detections(
     }
     
 }
-
+ 
 
 void DetectionVisualiser::on_sync(
     const Image::ConstSharedPtr & image,
     const DetectionArray::ConstSharedPtr & detections
 ){
+    // drop frame if newest aready published
+    const rclcpp::Time stamp(image->header.stamp);
+
+    if (last_published_stamp_ &&
+        stamp <= *last_published_stamp_
+    ){
+        ++dropped_frames_;
+        return;
+    }
+
+    // callback
     const auto callback_started = Clock::now();
 
     try{
@@ -335,6 +346,8 @@ void DetectionVisualiser::on_sync(
         const auto encoding_finished = Clock::now();
 
         processed_image_pub_->publish(std::move(output));
+
+        last_published_stamp_ = stamp;
 
         const auto callback_finished = Clock::now();
         // TIMINGS
@@ -405,7 +418,8 @@ void DetectionVisualiser::update_metrics(
         "drawing=%.2f ms | "
         "encoding=%.2f ms | "
         "callback=%.2f ms | "
-        "processed=%llu | failed=%llu",
+        "processed=%llu | failed=%llu | "
+        "dropped=%llu",
 
         fps,
         drawing_sum_ms_ / frames,
@@ -418,6 +432,10 @@ void DetectionVisualiser::update_metrics(
 
         static_cast<unsigned long long>(
             failed_frames_
+        ),
+
+        static_cast<unsigned long long>(
+            dropped_frames_
         )
     );
 

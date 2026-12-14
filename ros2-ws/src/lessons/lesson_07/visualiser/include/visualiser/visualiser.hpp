@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <optional>
 
 #include <rclcpp/rclcpp.hpp>
 
@@ -49,6 +50,7 @@ private:
         const DetectionArray::ConstSharedPtr & detections
     );
 
+
     void load_classnames(
         const std::string & metadata_path
     );
@@ -65,6 +67,7 @@ private:
         double drawing_ms,
         double encoding_ms,
         double callback_ms
+
     );
 
     std::shared_ptr<visualiser_parameters::ParamListener> param_listener_;
@@ -81,12 +84,18 @@ private:
     double encoding_sum_ms_{0.0};
     double callback_sum_ms_{0.0};
 
+    std::int64_t recived_frames_{0};
+    std::int64_t dropped_frames_{0};
+
     Clock::time_point window_started_{Clock::now()};
 
     message_filters::Subscriber<Image> image_sub_;
     message_filters::Subscriber<DetectionArray> detection_sub_;
 
     std::unique_ptr<Synchronizer> synchronizer_;
+
+    std::optional<rclcpp::Time> last_published_stamp_;
+
 
 };
 
