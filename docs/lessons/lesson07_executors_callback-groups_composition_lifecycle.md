@@ -548,3 +548,109 @@ ros2 component types
 ```
 ><pre>object_detector<br>    object_detector::ObjectDetector<br>...</pre>
 
+after registering `visualiser` as component check:
+```bash
+ros2 component types
+```
+expected:
+> <pre>camera_ros<br>  camera::CameraNode<br>object_detector<br> object_detector::ObjectDetector<br>visualiser<br>  visualiser::DetectionVisualiser<br>...</pre>
+
+launch 
+```bash
+ros2 launch cv_system_bringup cv_system_bringup.launch.py
+```
+
+use the button to start the `cv_system` or use
+```bash
+ros2 topic pub --once \
+    /robot_01/interfaces/adapters/button/long_press \
+    std_msgs/msg/Bool "{data: true}"
+```
+to run and stop it
+
+**The system's behavior will not chage as a result of this refactoring**
+
+## Component Container
+
+| Configuration | Arguments |
+| :--- | :--- |
+| **SingleThreadedExecutor** | `--executor-type single-threaded` |
+| **MultiThreadedExecutor** | `--executor-type multi-threaded` |
+| **EventsCBGExecutor** | `--executor-type events-cbg` |
+| **Dedicated executor per component** | `--isolated` |
+
+run:
+```bash
+ros2 run rclcpp_components component_container \
+    --executor-type multi-threaded \
+    --ros-args \
+    -r __node:=cv_container \
+    -r __ns:=/test/cv \
+    -p thread_num:=4
+```
+other teminal:
+```bash
+ros2 node list
+ros2 component list
+ros2 service list -t | grep /test/cv
+```
+
+```bash
+ros2 service list -t --include-hidden-services | grep '/_container/'
+```
+
+expected:
+
+> /test/cv/cv_container/_container/list_nodes [composition_interfaces/srv/ListNodes]
+> /test/cv/cv_container/_container/load_node [composition_interfaces/srv/LoadNode]
+> /test/cv/cv_container/_container/unload_node [composition_interfaces/srv/UnloadNode]
+
+```bash
+ros2 interface show composition_interfaces/srv/LoadNode
+```
+```bash
+ros2 interface show composition_interfaces/srv/UnloadNode
+```
+```bash
+ros2 interface show composition_interfaces/srv/ListNodes
+```
+
+### Dynamic loading
+```bash
+ros2 component load \
+    /test/cv/cv_container \
+    camera_ros \
+    camera::CameraNode \
+    --node-name camera_01 \
+    --node-namespace /cv \
+    -e use_intra_process_comms:=false
+```
+
+```bash
+ros2 component list
+ros2 node list
+```
+
+```bash
+/test/cv/cv_container
+#ID   node-name 
+  1  /cv/camera_01
+```
+
+```bash
+#                                           id
+ros2 component unload /test/cv/cv_container 1
+```
+
+run:
+```bash
+ros2 launch cv_system_bringup cv_components.launch.py
+```
+ other terminal:
+ ```bash
+ ros2 component list
+ ```
+unload `object_detector`
+```bash
+ros2 component unload /cv/cv_container 2
+```
