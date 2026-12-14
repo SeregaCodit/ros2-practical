@@ -486,8 +486,48 @@ Based on benchmark results for 16 configurations—evaluated while running the f
 
 The configuration with `inference_workers: 2` and `num_threads: 1` was identified as the most balanced, delivering 5.89 FPS for the `ObjectDetector` and 4.86 FPS for the `Visualiser`, with a total CPU load of 59.94%.
 
-
 It has been found that increasing the performance of the ObjectDetector does not guarantee a corresponding increase in the performance of the Visualiser. This underscores the need for further optimization of message synchronization, chronological ordering of results, and inter-domain communication.
 
+The introduction of multithreading brought about another challenge: ordering the frames in the "visualizer" according to their chronology. When using sequential inference without parallel execution, frames arrive in chronological order; however, the use of parallelism no longer guarantees this. Therefore, it is necessary to match each image with its corresponding detection result and ensure the chronological sequence of the video output.
 
-With the introduction of multithreading, another task has arisen: the chronological ordering of frames in the 'visualiser'
+### Camera timeline (Out-of-order results)
+
+```text
+Camera   | [ F1 ] . . . [ F2 ] . . . [ F3 ] . . . [ F4 ] . .
+Worker 1 | [      F1 — inference     ] . . . . . . . . . . .
+Worker 2 | . . . . . . . [    F2   ] . [      F3      ] . .
+Results  | . . . . . . . . . . . [F2] [F1] . . . . . . [F3]
+----------------------------------------------------------->
+                                  \______/
+                                Out of order
+```
+
+> **Schematic example:** F2 completes before F1, even though the camera received F1 first.
+
+
+| Strategy | Latency | Frame Drop | Ordering |
+| :--- | :--- | :--- | :--- |
+| **Arrival order** | Low | Depends on synchronizer | Not guaranteed |
+| **Latest wins** | Low | Old frames may be dropped | Monotonic |
+| **Bounded reorder** | Additional wait time | Fewer drops | Monotonic |
+| **Strict ordering** | Potentially high | Minimal if no frames are lost | Strict |
+
+Implement **latest wins** startegey - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/75c51ab0dcf65746a911525eda2dafc869ff094a)
+
+now we can guaranteee that frames will once again be published in chronological order.
+
+# Composition
+
+Now, our `cv_system` manager launches and executes the entire group of processes. Launching a group of processes—starting each individual process and then executing it—is a time-consuming task. If our nodes are semantically related, we might prefer to run them within a single process, sharing an address space and utilizing intra-process communication. This allows us to optimize message traffic and reduce serialization overhead.
+
+**Composable node** — a node that can be instantiated inside an already running process via component registration and dynamic loading.
+
+| Property | Standalone node | Composable node |
+| :--- | :--- | :--- |
+| **`main()`** | Own | Owned by container |
+| **Executor** | Own | Owned by container |
+| **PID** | Own | Shared |
+| **Address space** | Own | Shared |
+| **Dynamic loading** | No | Yes |
+| **Intra-process communication** | Between nodes in the same process | Available |
+| **Crash isolation** | Better | Worse |
