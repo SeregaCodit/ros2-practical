@@ -521,6 +521,7 @@ now we can guaranteee that frames will once again be published in chronological 
 Now, our `cv_system` manager launches and executes the entire group of processes. Launching a group of processes—starting each individual process and then executing it—is a time-consuming task. If our nodes are semantically related, we might prefer to run them within a single process, sharing an address space and utilizing intra-process communication. This allows us to optimize message traffic and reduce serialization overhead.
 
 ## Components
+![lesson_7_baseline_architecture_v3](../attachments/images/lesson_7_baseline_architecture_v3.drawio.png)
 **Composable node** — a node that can be instantiated inside an already running process via component registration and dynamic loading.
 
 | Property | Standalone node | Composable node |
