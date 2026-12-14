@@ -79,13 +79,11 @@ private:
     std::uint64_t processed_frames_{0};
     std::uint64_t failed_frames_{0};
     std::uint64_t window_frames_{0};
+    std::uint64_t dropped_frames_{0};
 
     double drawing_sum_ms_{0.0};
     double encoding_sum_ms_{0.0};
     double callback_sum_ms_{0.0};
-
-    std::int64_t recived_frames_{0};
-    std::int64_t dropped_frames_{0};
 
     Clock::time_point window_started_{Clock::now()};
 

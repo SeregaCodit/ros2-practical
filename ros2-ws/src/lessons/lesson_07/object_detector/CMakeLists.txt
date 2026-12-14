@@ -12,6 +12,7 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
@@ -30,30 +31,56 @@ generate_parameter_library(object_detector_params
   config/object_detector_params.yaml
 )
 
-add_executable(object_detector
-  src/main.cpp
+add_library( object_detector_component SHARED
   src/ncnn_detector.cpp
   src/object_detector.cpp
   src/detector_metrics.cpp
+  src/register_component.cpp
 )
 
-target_include_directories(object_detector
-  PRIVATE
-    include
+target_include_directories(object_detector_component
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     ${OpenCV_INCLUDE_DIRS}
+)
+
+target_link_libraries(object_detector_component
+  PUBLIC
+    rclcpp::rclcpp
+    ${sensor_msgs_TARGETS}
+    ${vision_msgs_TARGETS}
+    object_detector_params
+    ncnn
+    ${OpenCV_LIBS}
+
+  PRIVATE
+    rclcpp_components::component
+    cv_bridge::cv_bridge
+    course_utils::course_utils
+    Threads::Threads
+)
+
+rclcpp_components_register_nodes(
+  object_detector_component
+  "object_detector::ObjectDetector"
+)
+
+# standalone executable
+add_executable(object_detector
+  src/main.cpp
 )
 
 target_link_libraries(object_detector
   PRIVATE
-    rclcpp::rclcpp
-    ${sensor_msgs_TARGETS}
-    ${vision_msgs_TARGETS}
-    cv_bridge::cv_bridge
-    ncnn
-    ${OpenCV_LIBS}
-    object_detector_params
-    course_utils::course_utils
-    Threads::Threads
+    object_detector_component
+)
+
+# INSTALLLATION
+install(
+  TARGETS object_detector_component
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
 )
 
 install(
