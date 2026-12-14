@@ -520,6 +520,7 @@ now we can guaranteee that frames will once again be published in chronological 
 
 Now, our `cv_system` manager launches and executes the entire group of processes. Launching a group of processes—starting each individual process and then executing it—is a time-consuming task. If our nodes are semantically related, we might prefer to run them within a single process, sharing an address space and utilizing intra-process communication. This allows us to optimize message traffic and reduce serialization overhead.
 
+## Components
 **Composable node** — a node that can be instantiated inside an already running process via component registration and dynamic loading.
 
 | Property | Standalone node | Composable node |
@@ -531,3 +532,19 @@ Now, our `cv_system` manager launches and executes the entire group of processes
 | **Dynamic loading** | No | Yes |
 | **Intra-process communication** | Between nodes in the same process | Available |
 | **Crash isolation** | Better | Worse |
+
+Register ObjectDetector as component - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/8d3b2fd18003c4d8da8a1f4bea3112f169e81514)
+
+```bash
+source install/setup.bash
+```
+Check:
+```bash
+ros2 pkg executables object_detector
+```
+> object_detector object_detector
+```bash
+ros2 component types
+```
+><pre>object_detector<br>    object_detector::ObjectDetector<br>...</pre>
+
