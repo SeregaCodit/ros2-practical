@@ -1,20 +1,21 @@
-#include "container_manager/container_manager.hpp"
-
-#include <exception>
+#include <cstdlib>
 #include <memory>
+#include <exception>
 
 #include <rclcpp/rclcpp.hpp>
+
+#include "container_manager/container_manager.hpp"
 
 
 
 int main(int argc, char ** argv)
 {
-    int result = 0;
+    int result = EXIT_SUCCESS;
     rclcpp::init(argc, argv);
 
     try{
         auto node =
-            std::make_shared<rclcpp::Node>("container_manager");
+            std::make_shared<container_manager::ContainerManager>();
 
         rclcpp::spin(node);
 
@@ -26,7 +27,7 @@ int main(int argc, char ** argv)
             "Fatal error: %s",
             ex.what());
         
-        result = 1;
+        result = EXIT_FAILURE;
     }
 
     rclcpp::shutdown();

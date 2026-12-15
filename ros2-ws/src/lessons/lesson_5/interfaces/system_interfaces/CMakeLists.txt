@@ -13,6 +13,7 @@ find_package(rosidl_default_generators REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ArmingState.msg"
   "msg/ProcessState.msg"
+  "msg/ContainerState.msg"
   "action/BlinkLed.action"
   DEPENDENCIES builtin_interfaces
 )

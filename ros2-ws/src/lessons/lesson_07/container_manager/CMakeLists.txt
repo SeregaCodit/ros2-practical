@@ -7,6 +7,7 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(ament_index_cpp REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rcl_interfaces REQUIRED)
 find_package(composition_interfaces REQUIRED)
@@ -15,7 +16,7 @@ find_package(system_interfaces REQUIRED)
 find_package(course_utils REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 find_package(yaml_cpp_vendor REQUIRED)
-find_package(ament_index_cpp REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 generate_parameter_library(container_manager_params
   config/container_manager_params.yaml
@@ -24,6 +25,7 @@ generate_parameter_library(container_manager_params
 add_executable(container_manager
   src/main.cpp
   src/container_manager.cpp
+  src/component_client.cpp
   src/component_manifest.cpp
 )
 
@@ -35,12 +37,14 @@ target_include_directories(container_manager
 target_link_libraries(container_manager
   PRIVATE
     rclcpp::rclcpp
+    ament_index_cpp::ament_index_cpp
+    ${rcl_interfaces_TARGETS}
+    ${composition_interfaces_TARGETS}
     ${std_msgs_TARGETS}
     ${system_interfaces_TARGETS}
-    ${composition_interfaces_TARGETS}
     course_utils::course_utils
     container_manager_params
-    ament_index_cpp::ament_index_cpp
+    yaml-cpp::yaml-cpp
 )
 
 install(

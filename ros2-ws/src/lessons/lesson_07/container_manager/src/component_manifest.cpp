@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <unordered_set>
 
-#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <ament_index_cpp/get_package_share_path.hpp>
 #include <rclcpp/parameter.hpp>
 #include <rclcpp/parameter_map.hpp>
 #include <yaml-cpp/yaml.h>
@@ -37,7 +37,7 @@ std::vector<ComponentSpec> ComponentManifest::from_yaml(
         spec.package_name = entry["package_name"].as<std::string>();
         spec.plugin_name = entry["plugin_name"].as<std::string>();
         spec.node_name = entry["node_name"].as<std::string>();
-        spec.node_namespace = entry["namespace"].as<std::string>();
+        spec.node_namespace = entry["node_namespace"].as<std::string>();
 
         if (
             spec.package_name.empty() ||
@@ -80,11 +80,11 @@ std::vector<ComponentSpec> ComponentManifest::from_yaml(
             // find packkage share
             if (entry["params_package"]){
                 const auto package_share =
-                    ament_index_cpp::get_package_share_directory(
+                    ament_index_cpp::get_package_share_path(
                         entry["params_package"].as<std::string>()
                     );
                 
-                params_path = std::filesystem::path(package_share) / params_path; 
+                params_path = package_share / params_path;
             } else if (params_path.is_relative()){
                 params_path =
                     std::filesystem::path(path)

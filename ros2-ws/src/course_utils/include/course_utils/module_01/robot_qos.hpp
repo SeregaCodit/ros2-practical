@@ -72,7 +72,7 @@ namespace robot_qos{
         .transient_local();
     }
     
-    inline rclcpp::QoS process_manager_qos(){
+    inline rclcpp::QoS container_manager_qos(){
         return rclcpp::QoS(
             rclcpp::KeepLast(1)
         )
