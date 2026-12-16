@@ -24,6 +24,9 @@
   <exec_depend>gpio_driver</exec_depend>
   <exec_depend>ups_monitor</exec_depend>
   <exec_depend>tof_sensor</exec_depend>
+  <exec_depend>process_manager</exec_depend>
+  <exec_depend>container_manager</exec_depend>
+  <exec_depend>rclcpp_components</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

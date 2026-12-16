@@ -1,0 +1,46 @@
+
+components:
+
+  - package_name: visualiser
+    plugin_name: visualiser::DetectionVisualiser
+
+    node_name: visualiser
+    node_namespace: /robot_01/subsystem/cv
+
+    params_package: visualiser
+    params_file: config/visualiser.yaml
+
+    remap_rules:
+      - "image_raw:=camera_01/image_raw"
+      - "detection_result:=object_detector/result"
+      - "processed_image:=~/processed_image"
+
+    use_intra_process_comms: false
+
+  - package_name: object_detector
+    plugin_name: object_detector::ObjectDetector
+
+    node_name: object_detector
+    node_namespace: /robot_01/subsystem/cv
+
+    params_package: object_detector
+    params_file: config/object_detector.yaml
+
+    remap_rules:
+      - "image_raw:=camera_01/image_raw"
+      - "detection_result:=~/result"
+
+    use_intra_process_comms: false
+
+  - package_name: camera_ros
+    plugin_name: camera::CameraNode
+
+    node_name: camera_01
+    node_namespace: /robot_01/subsystem/cv
+
+    params_package: camera_driver
+    params_file: config/camera.yaml
+
+    remap_rules: []
+
+    use_intra_process_comms: false

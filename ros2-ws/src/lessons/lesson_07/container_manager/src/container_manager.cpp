@@ -187,7 +187,13 @@ void ContainerManager::unload_next()
     }
 
     const auto id = owned_.back().id;
-
+    // debug
+    RCLCPP_INFO(
+        get_logger(),
+        "Unloading component: %s, id=%llu",
+        owned_.back().name.c_str(),
+        static_cast<unsigned long long>(id)
+    );
     client_->unload(id);
 
     unloading_id_ = id;
@@ -238,6 +244,12 @@ void ContainerManager::handle_result(
 
             const auto id = unloading_id_;
             unloading_id_.reset();
+            //debug
+            RCLCPP_INFO(
+                get_logger(),
+                "Unload response: success=%s",
+                result.success ? "true" : "false"
+            );
 
             if (!result.success || !id){
                 set_error("Unload_failed: " + result.error_msg);
@@ -250,6 +262,8 @@ void ContainerManager::handle_result(
                     return entry.id == *id;
                 }
             );
+
+            
             break;
         }
         case Operation::LIST:

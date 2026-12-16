@@ -1,6 +1,7 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, GroupAction
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, EqualsSubstitution
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 from launch_ros.substitutions import FindPackageShare
@@ -9,12 +10,15 @@ from robot_bringup.utils.launch_utils import LaunchDefaults
 
 def generate_launch_description():
     robot_ns = LaunchConfiguration("robot_ns")
-    
+
+    cv_manager_type = LaunchConfiguration("cv_manager_type")
+        
     actions_params = LaunchConfiguration("actions_params")
     hardware_params = LaunchConfiguration("hardware_params")
     interfaces_params = LaunchConfiguration("interfaces_params")
     safety_params = LaunchConfiguration("safety_params")
     subsystems_params = LaunchConfiguration("subsystems_params")
+    cv_container_params = LaunchConfiguration("cv_container_params")
 
     package_share = FindPackageShare("robot_bringup")
 
@@ -27,10 +31,15 @@ def generate_launch_description():
             filename
         ])
 
-    def include_launch(filename: str, params: LaunchConfiguration) -> GroupAction:
+    def include_launch(
+            filename: str, 
+            params: LaunchConfiguration, 
+            condition = None
+    ) -> GroupAction:
         # use group action scoped=true for insure subsustems params are isolated
         return GroupAction(
             scoped=True,
+            condition=condition,
             actions=[
                 IncludeLaunchDescription(
                     PythonLaunchDescriptionSource(
@@ -51,6 +60,15 @@ def generate_launch_description():
             "robot_ns",
             default_value=LaunchDefaults.namespace,
             description="robot namespace"
+        ),
+        DeclareLaunchArgument(
+            "cv_manager_type",
+            default_value="process",
+            choices=[
+                "process",
+                "container"
+            ],
+            description="CV subsystem management backend"
         ),
         DeclareLaunchArgument(
             "actions_params",
@@ -77,11 +95,32 @@ def generate_launch_description():
             default_value=get_default_params("subsystems.yaml"),
             description="Params configuration for subsystems managment subsystem"
         ),
+        DeclareLaunchArgument(
+            "cv_container_params",
+            default_value=get_default_params("managed_containers.yaml"),
+            description="Params configuration for cv managed_container subsystem"
+        ),
+
 
         include_launch("hardware.launch.py", params=hardware_params),
         include_launch("safety.launch.py", params=safety_params),
         include_launch("interfaces.launch.py", params=interfaces_params),
         include_launch("actions.launch.py", params=actions_params),
-        include_launch("subsystem_control.launch.py", params=subsystems_params)
+
+        include_launch(
+            "subsystem_control.launch.py",
+            params=subsystems_params,
+            condition=IfCondition(
+                EqualsSubstitution(cv_manager_type, "process")
+            ),
+        ),
+
+        include_launch(
+            "cv_managed_container.launch.py",
+            params=cv_container_params,
+            condition=IfCondition(
+                EqualsSubstitution(cv_manager_type, "container")
+            ),
+        ),
 
     ])
