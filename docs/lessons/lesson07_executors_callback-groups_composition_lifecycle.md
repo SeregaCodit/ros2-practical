@@ -741,3 +741,17 @@ and trigge the manager:
 ```bash
 ros2 topic pub -r 5 /cv/container_manager/trigger std_msgs/msg/Bool "{data: true}"
 ```
+
+add `container_manager` and `component_container` to `robot bringup` launch file: [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/b4c6d8c2c9643f23f17aa01ebc6f533d5bac13ef)
+now we can just run:
+```bash
+ros2 launch robot_bringup robot.launch.py
+```
+to run wit process backend. Equal command:
+```bash
+ros2 launch robot_bringup robot.launch.py cv_manager_type:=process
+```
+or to run with managed container backend
+```bash
+ros2 launch robot_bringup robot.launch.py cv_manager_type:=container
+```
