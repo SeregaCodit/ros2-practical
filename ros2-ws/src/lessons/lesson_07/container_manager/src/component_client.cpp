@@ -59,7 +59,7 @@ void ComponentClient::load(const ComponentSpec & spec){
 
     auto request = std::make_shared<Load::Request>();
     // ros2 interface show composition_interfaces/srv/LoadNode 
-    request->package_name = spec.node_name;
+    request->package_name = spec.package_name;
     request->plugin_name = spec.plugin_name;
     request->node_name = spec.node_name;
     request->node_namespace = spec.node_namespace;

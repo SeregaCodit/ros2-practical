@@ -50,6 +50,14 @@ ContainerManager::ContainerManager(
         std::bind(&ContainerManager::on_tick, this)
     );
 
+    RCLCPP_INFO(
+        get_logger(),
+        "INITIALIZED!\n"
+        "container_name: %s\n"
+        "Manifest file: %s",
+        params_.container_name.c_str(),
+        params_.manifest_file.c_str()
+    );
 }
 
 std::optional<std::string> ContainerManager::params_valid()
