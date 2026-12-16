@@ -73,7 +73,7 @@ def generate_launch_description():
         name=container_name,
         namespace=system_ns,
         arguments=[
-            "executor-type", executor_type
+            "--executor-type", executor_type
         ],
         parameters=[
             {
