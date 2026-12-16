@@ -655,3 +655,89 @@ unload `object_detector`
 ```bash
 ros2 component unload /cv/cv_container 2
 ```
+
+So now we have few config files:
+
+* [container_manager_params.yaml](../../ros2-ws/src/lessons/lesson_07/container_manager/config/container_manager_params.yaml)   - defines the build-time parameter schema, including parameter names, types, default values, read-only restrictions, and basic validation rules. This is a package-specific parameter schema used by generate_parameter_library.
+
+If you modify this file, you must rebuild the package.
+* [container_manager.yaml](../../ros2-ws/src/lessons/lesson_07/container_manager/config/container_manager.yaml) - defines the runtime parameter configuration for a specific node instance. Multiple configuration files can be used for different node instances, node names, namespaces, and deployment scenarios.
+
+    Values provided by this file override the default values defined in the `parameter schema` (`container_manager_params.yaml`) but must comply with its types and validation rules.
+
+    Changes to this file do not require recompilation, but the manager node must be restarted. The updated configuration file must be available at the path used by the launch file.
+
+    **The node's fully qualified name (`FQN`) must match the `node selector` in the parameter file. Wildcard selectors are supported.**
+
+    **The `container_name` parameter must match the fully qualified name (`FQN`) of the target component container.**
+
+    In the following example, the container's `FQN` is `/test/cv_test_container`:
+    ```bash
+    ros2 run rclcpp_components component_container \
+        --executor-type multi-threaded \
+        --ros-args \
+        -r __node:=cv_test_container \
+        -r __ns:=/test \
+        -p thread_num:=4
+    ```
+* [cv_components.manifest.yaml](../../ros2-ws/src/lessons/lesson_07/container_manager/config/cv_components.manifest.yaml) - defines the component inventory and deployment specifications, including component packages, plugins, node names, namespaces, parameter files, remapping rules, and intra-process communication settings.
+
+Multiple manifest files can be used to define different component inventories and deployment configurations. The required manifest is selected through the manifest_file parameter.
+
+The manifest is parsed during manager initialization. Changes to the manifest require restarting the manager node.
+
+**The `namespaces` of the component container and the manager node are not automatically inherited by the loaded components. Each component's namespace is explicitly defined by its `node_namespace` field in the manifest.**
+
+### Summary Classification of Configurations
+
+| **Characteristic** | **Parameter schema** | **Runtime config** | **Component manifest** |
+|---|---|---|---|
+| **File** | `container_manager_params.yaml` | `container_manager.yaml` | `cv_components.manifest.yaml` |
+| **Level** | Build-time | Startup-time | Startup-time |
+| **Format** | `generate_parameter_library` | ROS 2 parameters | Custom YAML |
+| **Defines parameter types** | Yes | No | No |
+| **Defines defaults** | Yes | No | No |
+| **Overrides defaults** | No | Yes | No |
+| **Defines component composition** | No | Indirectly | Yes |
+| **Requires recompilation** | Yes | No | No |
+| **Requires manager restart** | Yes | Yes | Yes |
+| **Supports alternative configs without rebuild** | No | Yes | Yes |
+
+### Key Architectural Takeaways
+* **Parameter schema changes** (`container_manager_params.yaml`). Require a full package rebuild because they generate C++/Python code at compile time.
+* **Startup configuration changes** (`container_manager.yaml` and `cv_components.manifest.yaml`). Applied dynamically upon node startup, allowing behavior and loaded component sets to be modified without recompilation.
+* **Process restart**. All three configuration types require restarting `container_manager` to take effect (unless a dedicated dynamic parameter reloading mechanism is implemented at runtime).
+
+
+Try the container manager:
+```bash
+ros2 launch container_manager container_manager.launch.py namespace:=/tst_cm
+```
+
+in other terminal run:
+```bash
+ros2 run rclcpp_components component_container \
+    --executor-type multi-threaded \
+    --ros-args \
+    -r __node:=cv_test_container \
+    -r __ns:=/test \
+    -p thread_num:=4
+```
+
+trigger the component_manager:
+```bash
+ros2 topic pub -r 5 /tst_cm/container_manager/trigger std_msgs/msg/Bool "{data: true}"
+```
+
+explore ros-grapt and `/tst_cm/container_manager/state` topic.
+
+make cv_managed_container launch file with his own parameter files - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/995b38966f986914a4e5c279ab766600717c59d6)
+
+now we can:
+```bash
+ros2 launch container_manager cv_managed_container.launch.py 
+```
+and trigge the manager:
+```bash
+ros2 topic pub -r 5 /cv/container_manager/trigger std_msgs/msg/Bool "{data: true}"
+```
