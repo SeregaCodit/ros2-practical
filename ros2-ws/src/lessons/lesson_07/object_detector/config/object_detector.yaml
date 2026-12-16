@@ -11,8 +11,8 @@
     input_size: 320
 
     executor_threads: 4  # not works in container/ Works just if main.cpp executes
-    num_threads: 1
-    inference_workers: 2
+    num_threads: 2
+    inference_workers: 1
   
 
     num_classes: 80

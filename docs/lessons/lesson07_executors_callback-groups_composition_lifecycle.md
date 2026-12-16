@@ -755,3 +755,23 @@ or to run with managed container backend
 ```bash
 ros2 launch robot_bringup robot.launch.py cv_manager_type:=container
 ```
+### managed_container intermediate benchmark 
+**The measurements were taken on a different day using the "Process Manager,"** so the test results cannot be compared with one another. We will perform final testing of all configurations at the very end.
+| Callback Threads | NCNN threads | FPS detector | FPS visualiser | Average CPU usage | CPU temp (start) | CPU temp (end) | Total PSS (start) | Total PSS (end) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 1 | 5.02 | 3.54 | 51.02 | 55.99 | 60.37 | 3819.27 | 3825.94 |
+| 1 | 2 | 5.58 | 4.63 | 59.46 | 61.84 | 63.3 | 3668.05 | 3673.08 |
+| 1 | 3 | 6.13 | 4.16 | 66.55 | 61.35 | 64.76 | 3681 | 3677.96 |
+| 1 | 4 | 5.8 | 4.74 | 69.25 | 63.78 | 64.27 | 3689.86 | 3691.03 |
+| 2 | 1 | 5.89 | 4.86 | 59.94 | 64.76 | 64.76 | 3694 | 3700 |
+| 2 | 2 | 5.93 | 4.89 | 68.01 | 62.81 | 66.22 | 3700 | 3703 |
+| 2 | 3 | 6.1 | 4.35 | 71.16 | 63.78 | 66.7 | 3707 | 3711 |
+| 2 | 4 | 5.85 | 4.72 | 71.08 | 64.76 | 64.76 | 3716 | 3723 |
+| 3 | 1 | 6.62 | 4.59 | 71.19 | 66.22 | 68.17 | 3733 | 3734 |
+| 3 | 2 | 6.57 | 4.32 | 74.84 | 63.3 | 65.73 | 3737 | 3714 |
+| 3 | 3 | 5.87 | 4.76 | 68.16 | 63.78 | 64.27 | 3725 | 3734 |
+| 3 | 4 | 5.75 | 4.68 | 72.96 | 62.81 | 66.22 | 3748 | 3751 |
+| 4 | 1 | 6.23 | 4.35 | 66.49 | 65.24 | 66.7 | 3771 | 3770 |
+| 4 | 2 | 6.62 | 4.4 | 72.8 | 64.24 | 67.68 | 3778 | 3783 |
+| 4 | 3 | 5.71 | 4.79 | 66.95 | 64.27 | 65.24 | 3780 | 3787 |
+| 4 | 4 | 5.66 | 4.52 | 72.29 | 65.24 | 65.73 | 3955 | 3767 |
