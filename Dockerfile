@@ -64,8 +64,8 @@ RUN apt-get update && apt-get install -y \
     ros-${ROS_DISTRO}-yaml-cpp-vendor \
     libyaml-cpp-dev \
     # RQt tools may be commented out if using Foxglove Bridge instead. 
-    # ros-${ROS_DISTRO}-rqt \
-    # ros-${ROS_DISTRO}-rqt-graph \
+    ros-${ROS_DISTRO}-rqt \
+    ros-${ROS_DISTRO}-rqt-graph \
     # Foxglove Bridge (instead of RQt) may be commented out if using RQt instead
     ros-${ROS_DISTRO}-foxglove-bridge \
     # gazebo
