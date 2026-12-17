@@ -78,6 +78,13 @@ void close()
     c_var_.notify_all();
 }
 
+void reopen()
+{
+    std::lock_guard lock(mutex_);
+    pending_.reset();
+    closed_ = false;
+}
+
 private:
     std::mutex mutex_;
     std::condition_variable_any c_var_;
