@@ -13,6 +13,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
@@ -35,6 +36,7 @@ add_library( object_detector_component SHARED
   src/ncnn_detector.cpp
   src/object_detector_core.cpp
   src/object_detector.cpp
+  src/lifecycle_object_detector.cpp
   src/detector_metrics.cpp
   src/register_component.cpp
 )
@@ -48,6 +50,7 @@ target_include_directories(object_detector_component
 target_link_libraries(object_detector_component
   PUBLIC
     rclcpp::rclcpp
+    rclcpp_lifecycle::rclcpp_lifecycle
     ${sensor_msgs_TARGETS}
     ${vision_msgs_TARGETS}
     object_detector_params
