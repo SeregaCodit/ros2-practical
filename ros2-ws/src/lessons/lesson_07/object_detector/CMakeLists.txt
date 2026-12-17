@@ -33,6 +33,7 @@ generate_parameter_library(object_detector_params
 
 add_library( object_detector_component SHARED
   src/ncnn_detector.cpp
+  src/object_detector_core.cpp
   src/object_detector.cpp
   src/detector_metrics.cpp
   src/register_component.cpp

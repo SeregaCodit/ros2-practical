@@ -89,7 +89,7 @@ private:
     std::mutex mutex_;
     std::condition_variable_any c_var_;
 
-    bool closed_{false};
+    bool closed_{true};
     
     std::optional<T> pending_;
 };

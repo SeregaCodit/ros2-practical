@@ -23,6 +23,9 @@ struct MetricsSnapshot
     double postprocessing_ms{};
     double processing_ms{};
     double queue_wait_ms{};
+
+    std::uint32_t active_inference{};
+    std::uint32_t peak_inference{};
 };
 
 class DetectorMetrics final
@@ -35,8 +38,8 @@ public:
     );
 
     void record_failure();
-
     void record_drop();
+    void reset();
 
     std::optional<MetricsSnapshot> take_snapshot();
 
