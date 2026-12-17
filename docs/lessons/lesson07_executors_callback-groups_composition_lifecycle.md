@@ -805,3 +805,40 @@ In our current implementations, resource management is tightly coupled to the li
 To address this limitation, we can use `Lifecycle Nodes` together with a `Lifecycle Manager`. This provides a standardized mechanism for controlling node states and managing their resources without destroying and recreating the nodes.
 
 Expensive resources can remain initialized while a node is inactive, reducing the overhead associated with subsequent activation.
+
+    +---------------------------------------+
+
+    |             Unconfigured              |
+    |           Model not loaded            |
+    +---------------------------------------+
+                |               ^
+    configure   |               | cleanup
+    on_configure()              | on_cleanup()
+                v               |
+    +---------------------------------------+
+
+    |               Inactive                |
+    |          Resources retained           |
+    +---------------------------------------+
+                |               ^
+    activate    |               | deactivate
+    on_activate()               | on_deactivate()
+                v               |
+    +---------------------------------------+
+
+    |                Active                 |
+    |           Inference running           |
+    +---------------------------------------+
+                        |
+                        | shutdown
+                        v
+                [ Finalized ]
+
+
+
+| Primary state | ID | Purpose |
+| :--- | :---: | :--- |
+| **Unconfigured** | 1 | Node exists, working resources are not initialized |
+| **Inactive** | 2 | Resources are ready, data processing is paused |
+| **Active** | 3 | Full operation |
+| **Finalized** | 4 | Operation completed |
