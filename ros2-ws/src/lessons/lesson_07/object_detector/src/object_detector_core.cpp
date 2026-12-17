@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <cstdio>
 
 #include <cv_bridge/cv_bridge.hpp>
 
@@ -67,9 +68,9 @@ void ObjectDetectorCore::start(std::size_t worker_count){
         );
     }
 
+    metrics_.reset_window();
     workers_.reserve(worker_count);
 
-    
     active_inference_.store(
         0,
         std::memory_order_relaxed
@@ -91,6 +92,7 @@ void ObjectDetectorCore::start(std::size_t worker_count){
                 }
             );
         }
+
     } catch (...) {
         stop();
         throw;

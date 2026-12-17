@@ -1,17 +1,8 @@
 #include "object_detector/object_detector.hpp"
-#include "object_detector/inference_activity.hpp"
 
 #include <functional>
-#include <stdexcept>
-#include <string>
+#include <chrono>
 #include <utility>
-
-#include <cv_bridge/cv_bridge.hpp>
-
-#include <sensor_msgs/image_encodings.hpp>
-
-#include <vision_msgs/msg/detection2_d.hpp>
-#include <vision_msgs/msg/object_hypothesis_with_pose.hpp>
 
 #include <course_utils/module_01/robot_qos.hpp>
 
@@ -40,10 +31,24 @@ ObjectDetector::ObjectDetector(
     config.enable_fp16_opt = params.enable_fp16_opt;
     config.vulcan_compute = params.vulcan_compute;
 
+    RCLCPP_INFO(
+        get_logger(),
+        "Loading NCNN model: %s",
+        config.model_param_path.c_str()
+    );
+
+    const auto started = std::chrono::steady_clock::now();
+
     core_ = std::make_unique<ObjectDetectorCore>(
         config,
         // output callback
         [this](DetectionArray::UniquePtr output){
+            if (!rclcpp::ok(
+                get_node_base_interface()->get_context()
+            )) {
+                return;
+            }
+
             detections_pub_->publish(std::move(output));
         },
         // params privider
@@ -65,11 +70,10 @@ ObjectDetector::ObjectDetector(
         }
     );
 
-    RCLCPP_INFO(
-        get_logger(),
-        "Loading NCNN model: %s",
-        config.model_param_path.c_str()
-    );
+    const double loading_ms =
+        std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - started
+        ).count();
 
     // DETECTION PUBLISHER
     detections_pub_ = create_publisher<DetectionArray>(
@@ -117,9 +121,10 @@ ObjectDetector::ObjectDetector(
     RCLCPP_INFO(
         get_logger(),
         "ObjectDetector initialized: "
-        "model input=%dx%d, "
+        "model loaded in %f ms, input=%dx%d, "
         "NCNN threads=%d "
         "inference_workers=%zu",
+        loading_ms,
         config.input_size,
         config.input_size,
         config.num_threads,

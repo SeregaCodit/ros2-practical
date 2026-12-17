@@ -57,10 +57,19 @@ public:
 
     ~ObjectDetectorCore();
 
+    // Control operations must be externally serialized.
     void start(std::size_t worker_count);
-    void stop();
-    void submit(Image::ConstSharedPtr image);
 
+    // Stops and joins all workers.
+    // Must not be called from an inference worker.
+    void stop();
+
+    // Thread-safe frame submission.
+    // Frames submitted to a closed queue are rejected.
+    void submit(Image::ConstSharedPtr image);
+    
+    // Thread-safe metrics snapshot.
+    // Resets the current measurement window.
     std::optional<MetricsSnapshot> take_metrics_snapshot();
 
 private:

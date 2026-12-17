@@ -39,7 +39,7 @@ public:
 
     void record_failure();
     void record_drop();
-    void reset();
+    void reset_window();
 
     std::optional<MetricsSnapshot> take_snapshot();
 

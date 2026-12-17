@@ -93,4 +93,21 @@ std::optional<MetricsSnapshot> DetectorMetrics::take_snapshot()
     return snapshot;
 }
 
+
+void DetectorMetrics::reset_window()
+{
+    std::lock_guard lock(mutex_);
+
+    window_frames_ = 0;
+
+    preprocessing_sum_ms_ = 0.0;
+    inference_sum_ms_ = 0.0;
+    postprocessing_sum_ms_ = 0.0;
+    processing_sum_ms_ = 0.0;
+    queue_wait_sum_ms_ = 0.0;
+
+    window_started_ = Clock::now();
+}
+
+
 } // namespace object_detector
