@@ -222,6 +222,18 @@ void ObjectDetector::worker_loop(
 
 void ObjectDetector::start_workers(std::size_t count)
 {
+    if (!workers_.empty()){
+        throw std::logic_error(
+            "Inference workers are already running"
+        );
+    }
+    
+    if (count <= 0){
+        throw std::invalid_argument(
+            "Inference worker count must be positive"
+        );
+    }
+
     workers_.reserve(count);
 
     for (std::size_t i = 0; i < count; ++i) {
@@ -232,6 +244,8 @@ void ObjectDetector::start_workers(std::size_t count)
         );
     }
 
+    frame_queue_.reopen();
+    
     RCLCPP_INFO(
         get_logger(),
         "Started %zu inference workers",
