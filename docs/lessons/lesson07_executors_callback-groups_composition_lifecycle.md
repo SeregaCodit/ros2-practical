@@ -757,21 +757,48 @@ ros2 launch robot_bringup robot.launch.py cv_manager_type:=container
 ```
 ### managed_container intermediate benchmark 
 **The measurements were taken on a different day using the "Process Manager,"** so the test results cannot be compared with one another. We will perform final testing of all configurations at the very end.
+
 | Callback Threads | NCNN threads | FPS detector | FPS visualiser | Average CPU usage | CPU temp (start) | CPU temp (end) | Total PSS (start) | Total PSS (end) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | 1 | 5.02 | 3.54 | 51.02 | 55.99 | 60.37 | 3819.27 | 3825.94 |
-| 1 | 2 | 5.58 | 4.63 | 59.46 | 61.84 | 63.3 | 3668.05 | 3673.08 |
-| 1 | 3 | 6.13 | 4.16 | 66.55 | 61.35 | 64.76 | 3681 | 3677.96 |
-| 1 | 4 | 5.8 | 4.74 | 69.25 | 63.78 | 64.27 | 3689.86 | 3691.03 |
-| 2 | 1 | 5.89 | 4.86 | 59.94 | 64.76 | 64.76 | 3694 | 3700 |
-| 2 | 2 | 5.93 | 4.89 | 68.01 | 62.81 | 66.22 | 3700 | 3703 |
-| 2 | 3 | 6.1 | 4.35 | 71.16 | 63.78 | 66.7 | 3707 | 3711 |
-| 2 | 4 | 5.85 | 4.72 | 71.08 | 64.76 | 64.76 | 3716 | 3723 |
-| 3 | 1 | 6.62 | 4.59 | 71.19 | 66.22 | 68.17 | 3733 | 3734 |
-| 3 | 2 | 6.57 | 4.32 | 74.84 | 63.3 | 65.73 | 3737 | 3714 |
-| 3 | 3 | 5.87 | 4.76 | 68.16 | 63.78 | 64.27 | 3725 | 3734 |
-| 3 | 4 | 5.75 | 4.68 | 72.96 | 62.81 | 66.22 | 3748 | 3751 |
-| 4 | 1 | 6.23 | 4.35 | 66.49 | 65.24 | 66.7 | 3771 | 3770 |
-| 4 | 2 | 6.62 | 4.4 | 72.8 | 64.24 | 67.68 | 3778 | 3783 |
-| 4 | 3 | 5.71 | 4.79 | 66.95 | 64.27 | 65.24 | 3780 | 3787 |
-| 4 | 4 | 5.66 | 4.52 | 72.29 | 65.24 | 65.73 | 3955 | 3767 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 4.95 | 4.95 | 57.88 | 61.84 | 62.32 | 4519 | 4483 |
+| 1 | 2 | 6.43 | 6.43 | 79.21 | 60.37 | 66.7 | 4661 | 4507 |
+| 1 | 3 | 6.01 | 6 | 77.62 | 61.35 | 66.22 | 4526 | 4525 |
+| 1 | 4 | 5.73 | 5.72 | 78.58 | 61.35 | 64.76 | 4541 | 4545 |
+| 2 | 1 | 6.49 | 6.28 | 87.85 | 62.32 | 67.68 | 4573 | 4571 |
+| 2 | 2 | 6.33 | 5.73 | 95.88 | 66.22 | 71.09 | 4561 | 4577 |
+| 2 | 3 | 6.05 | 5.97 | 89.64 | 64.27 | 67.68 | 4566 | 4573 |
+| 2 | 4 | 5.92 | 5.84 | 89.68 | 66.22 | 69.63 | 4583 | 4547 |
+| 3 | 1 | 6.51 | 5.51 | 97.91 | 67.19 | 70.6 | 4567 | 4584 |
+| 3 | 2 | 5.99 | 5.32 | 97.61 | 63.78 | 68.17 | 4598 | 4607 |
+| 3 | 3 | 5.39 | 4.92 | 97.21 | 68.17 | 67.19 | 4600 | 4609 |
+| 3 | 4 | 5.13 | 4.59 | 97.43 | 64.76 | 67.68 | 4621 | 4421 |
+| 4 | 1 | 5.27 | 3.31 | 99.79 | 62.32 | 63.3 | 4648 | 4628 |
+| 4 | 2 | 4.97 | 3.78 | 99.44 | 61.84 | 61.35 | 4630 | 4642 |
+| 4 | 3 | 4.85 | 3.79 | 98.99 | 60.37 | 63.3 | 4649 | 4657 |
+| 4 | 4 | 4.61 | 3.59 | 98.83 | 59.4 | 59.89 | 4654 | 4656 |
+
+
+As we can see, the results are better than when we run nodes in separate process groups. This is especially noticeable in the delay between the `FPS detector` and `FPS visualiser`. The main reason is that the nodes execute in a single container, which ensures a `shared address space` for them. This gives us a new option as well: using `intra-process communication` inside the container instead of `RMW`. This should reduce serialization overhad inside the container.
+
+We should warm up the system and run benchmark tests with more promising parallelism combinations. Note that running Foxglove Bridge avoids communication overhead when there are active subscriptions on the topics.
+
+| Execution Mode | Callback Threads | NCNN threads | FPS detector | FPS visualiser | Average CPU usage | CPU temp (start) | CPU temp (end) | Total PSS (start) | Total PSS (end) |
+|---|---|---|---|---|---|---|---|---|---|
+| **process** | 2 | 1 | 5.82 | 4.66 | 70.68 | 57.45 | 61.84 | 2727 | 2579 |
+| **process** | 1 | 2 | 5.58 | 4.6 | 65.14 | 56.97 | 61.84 | 5273 | 2580 |
+| **container no intra process communication** | 2 | 1 | 6.62 | 6.53 | 84.99 | 57.94 | 65.24 | 2469 | 2474 |
+| **container no intra process communication** | 1 | 2 | 6.72 | 6.73 | 77.11 | 61.35 | 65.73 | 2463 | 2449 |
+| **container intra process communication** | 2 | 1 | 6.87 | 6.76 | 83.45 | 59.89 | 64.27 | 2489 | 2496 |
+| **container intra process communication** | 1 | 2 | 6.88 | 6.88 | 75.47 | 62.81 | 66.7 | 2473 | 2456 |
+| **Intra + zero-copy and allocators optimization** | 2 | 1 | 7.16 | 7.1 | 83.45 | 59.4 | 67.19 | 3894 | 3888 |
+| **Intra + zero-copy and allocators optimization** | 1 | 2 | 7.02 | 7.01 | 75.19 | 61.35 | 65.73 | 3871 | 3875 |
+
+# Lifecycle Nodes
+
+Until now, we have been loading and unloading components or starting and stopping processes. Both approaches introduce overhead associated with repeated resource allocation, initialization, and destruction.
+
+In our current implementations, resource management is tightly coupled to the lifetime of node instances.
+
+To address this limitation, we can use `Lifecycle Nodes` together with a `Lifecycle Manager`. This provides a standardized mechanism for controlling node states and managing their resources without destroying and recreating the nodes.
+
+Expensive resources can remain initialized while a node is inactive, reducing the overhead associated with subsequent activation.
