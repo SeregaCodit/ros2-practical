@@ -782,6 +782,7 @@ As we can see, the results are better than when we run nodes in separate process
 
 We should warm up the system and run benchmark tests with more promising parallelism combinations. Note that running Foxglove Bridge avoids communication overhead when there are active subscriptions on the topics.
 
+
 | Execution Mode | Callback Threads | NCNN threads | FPS detector | FPS visualiser | Average CPU usage | CPU temp (start) | CPU temp (end) | Total PSS (start) | Total PSS (end) |
 |---|---|---|---|---|---|---|---|---|---|
 | **process** | 2 | 1 | 5.82 | 4.66 | 70.68 | 57.45 | 61.84 | 2727 | 2579 |
