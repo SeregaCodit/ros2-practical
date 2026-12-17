@@ -57,7 +57,7 @@ private:
         double queue_wait_ms
     );
 
-    DetectionArray mk_detection_msg(
+    DetectionArray::UniquePtr mk_detection_msg(
         const Image & image,
         const std::vector<Detection> & detections
     ) const;

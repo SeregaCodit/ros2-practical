@@ -15,7 +15,7 @@ components:
       - "detection_result:=object_detector/result"
       - "processed_image:=~/processed_image"
 
-    use_intra_process_comms: false
+    use_intra_process_comms: true
 
   - package_name: object_detector
     plugin_name: object_detector::ObjectDetector
@@ -30,7 +30,7 @@ components:
       - "image_raw:=camera_01/image_raw"
       - "detection_result:=~/result"
 
-    use_intra_process_comms: false
+    use_intra_process_comms: true
 
   - package_name: camera_ros
     plugin_name: camera::CameraNode
@@ -43,4 +43,4 @@ components:
 
     remap_rules: []
 
-    use_intra_process_comms: false
+    use_intra_process_comms: true

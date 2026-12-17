@@ -76,6 +76,8 @@ private:
 
     rclcpp::Publisher<CompressedImage>::SharedPtr processed_image_pub_;
 
+    cv::Mat drawing_buffer_;
+    
     std::uint64_t processed_frames_{0};
     std::uint64_t failed_frames_{0};
     std::uint64_t window_frames_{0};

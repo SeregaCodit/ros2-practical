@@ -169,7 +169,7 @@ void ObjectDetector::process_frame(
             result.detections
         );
 
-        detections_pub_->publish(output);
+        detections_pub_->publish(std::move(output));
 
         const double processing_ms =
             std::chrono::duration<double, std::milli>(
@@ -274,15 +274,15 @@ void ObjectDetector::on_image(Image::ConstSharedPtr msg){
 };
 
 
-ObjectDetector::DetectionArray
+ObjectDetector::DetectionArray::UniquePtr
 ObjectDetector::mk_detection_msg(
     const Image & image,
     const std::vector<Detection> & detections) const
 {
-    DetectionArray output;
+    auto output = std::make_unique<DetectionArray>();
 
-    output.header = image.header;
-    output.detections.reserve(
+    output->header = image.header;
+    output->detections.reserve(
         detections.size()
     );
 
@@ -308,7 +308,7 @@ ObjectDetector::mk_detection_msg(
             std::move(hypothesis)
         );
 
-        output.detections.push_back(
+        output->detections.push_back(
             std::move(msg)
         );
     }

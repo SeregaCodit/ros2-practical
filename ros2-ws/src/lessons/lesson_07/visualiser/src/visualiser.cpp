@@ -289,7 +289,7 @@ void DetectionVisualiser::on_sync(
 
     // callback
     const auto callback_started = Clock::now();
-
+    
     try{
         if (image->header.frame_id != detections->header.frame_id){
             throw std::runtime_error(
@@ -299,10 +299,11 @@ void DetectionVisualiser::on_sync(
 
         const auto params = param_listener_->get_params();
 
-        auto cv_image = cv_bridge::toCvCopy(
+        auto cv_image = cv_bridge::toCvShare(
             image,
             sensor_msgs::image_encodings::BGR8
         );
+        
 
         if (cv_image->image.empty()){
             throw std::runtime_error(
@@ -310,10 +311,12 @@ void DetectionVisualiser::on_sync(
             );
         }
 
+        cv_image->image.copyTo(drawing_buffer_);
+
         const auto drawing_started = Clock::now();
 
         draw_detections(
-            cv_image->image,
+            drawing_buffer_,
             *detections,
             params
         );
@@ -334,7 +337,7 @@ void DetectionVisualiser::on_sync(
 
         if (!cv::imencode(
             ".jpg",
-            cv_image->image,
+            drawing_buffer_,
             output->data,
             encoding_params
         )){
@@ -349,6 +352,7 @@ void DetectionVisualiser::on_sync(
 
         last_published_stamp_ = stamp;
 
+        
         const auto callback_finished = Clock::now();
         // TIMINGS
 
