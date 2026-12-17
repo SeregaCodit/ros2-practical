@@ -778,7 +778,9 @@ ros2 launch robot_bringup robot.launch.py cv_manager_type:=container
 | 4 | 4 | 4.61 | 3.59 | 98.83 | 59.4 | 59.89 | 4654 | 4656 |
 
 
-As we can see, the results are better than when we run nodes in separate process groups. This is especially noticeable in the delay between the `FPS detector` and `FPS visualiser`. The main reason is that the nodes execute in a single container, which ensures a `shared address space` for them. This gives us a new option as well: using `intra-process communication` inside the container instead of `RMW`. This should reduce serialization overhad inside the container.
+As we can see, the results are better than when we run nodes in separate process groups. This is especially noticeable in the delay between the `FPS detector` and `FPS visualiser`. The main reason is that the nodes execute in a single container, which ensures a `shared address space` for them. This gives us a new option as well: using `intra-process communication` inside the container instead of `RMW`. This should reduce serialization overhad inside the container. 
+
+[commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/507ba3c2e9206d06077c553bbfd6c5074e6f366a)
 
 We should warm up the system and run benchmark tests with more promising parallelism combinations. Note that running Foxglove Bridge avoids communication overhead when there are active subscriptions on the topics.
 
