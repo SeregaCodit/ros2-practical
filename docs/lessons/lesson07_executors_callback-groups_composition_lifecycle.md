@@ -842,3 +842,131 @@ Expensive resources can remain initialized while a node is inactive, reducing th
 | **Inactive** | 2 | Resources are ready, data processing is paused |
 | **Active** | 3 | Full operation |
 | **Finalized** | 4 | Operation completed |
+
+### explore lifecycle node
+make `lifecycle object_detector node` - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/38a21cd17292e907a3e71e92fc39ad68d6c55ceb)
+
+check lifecycle nodes:
+```bash
+ros2 lifecycle nodes
+```
+**Note** `camera_ros` is not a lifecycle node.
+
+run container:
+```bash
+ros2 run rclcpp_components component_container \
+    --executor-type multi-threaded \
+    --ros-args \
+    -r __node:=cv_container \
+    -r __ns:=/test \
+    -p thread_num:=4
+```
+
+load camera:
+```bash
+ros2 component load \
+    /test/cv_container \
+    camera_ros \
+    camera::CameraNode \
+    --node-name camera_01 \
+    --node-namespace /test \
+    -e use_intra_process_comms:=true
+```
+load object detector:
+```bash
+ros2 launch \
+    object_detector \
+    lifecycle_object_detector.launch.py \
+    container_fqn:=/test/cv_container \
+    namespace:=/test \
+    image_topic:=/test/camera_01/image_raw
+```
+
+check components, you should see camera and object detector nodes:
+```bash
+ros2 component list
+```
+
+check object detector lifecycle node current state:
+```bash
+ros2 lifecycle get /test/object_detector
+```
+> unconfigured [1]
+Take a look at the `RosGraph`: there are currently no topics or subscriptions related to the object detector. They are created in the `active` state.
+check available transitions:
+```bash
+ros2 lifecycle list /test/object_detector
+```
+congigure the node:
+```bash
+ros2 lifecycle set /test/object_detector configure
+```
+the same terminal output
+> Transitioning successful
+container terminal output:
+    [INFO] [1797598887.292234039] [test.object_detector]: LifecycleObjectDetector created<br>
+    [INFO] [1797599551.108557994] [test.object_detector]: Loading NCNN model: /ros2-ws/assets/cv_models/yolo26n_ncnn_model/model.ncnn.param<br>
+    [INFO] [1797599551.402561023] [test.object_detector]: ObjectDetector initialized: model loaded in 293.299309 ms, input=320x320, NCNN threads=2 inference_workers=1
+
+NCNN model is loaded
+
+check transition:
+```bash
+ros2 lifecycle get /test/object_detector 
+```
+> inactive [2]
+
+check available transitions in this state:
+```bash
+ros2 lifecycle list /test/object_detector
+```
+<pre>
+- cleanup [2]
+	Start: inactive
+	Goal: cleaningup
+- activate [3]
+	Start: inactive
+	Goal: activating
+- shutdown [6]
+	Start: inactive
+	Goal: shuttingdown
+</pre>
+
+start inference:
+```bash
+ros2 lifecycle set /test/object_detector activate
+```
+stop:
+```bash
+ros2 lifecycle set /test/object_detector deactivate
+```
+Now publiser, subscriber and timer are destroyed. If you still can see them in your Foxglove RosGraph - rerun the bridge.
+
+you can play a little by toggling `activate` and `deactivate` commands =)
+
+for realising NCNN model:
+```bash
+ros2 lifecycle set /test/object_detector deactivate
+ros2 lifecycle set /test/object_detector cleanup
+```
+### explore lifecycle events
+
+```bash
+ros2 topic echo /test/object_detector/transition_event
+```
+
+```bash
+ros2 interface show \
+    lifecycle_msgs/msg/TransitionEvent
+```
+
+```bash
+ros2 interface show \
+    lifecycle_msgs/srv/ChangeState
+```
+
+```bash
+ros2 interface show \
+    lifecycle_msgs/srv/GetState
+```
+
