@@ -67,6 +67,7 @@ target_link_libraries(object_detector_component
 rclcpp_components_register_nodes(
   object_detector_component
   "object_detector::ObjectDetector"
+  "object_detector::LifecycleObjectDetector"
 )
 
 # standalone executable

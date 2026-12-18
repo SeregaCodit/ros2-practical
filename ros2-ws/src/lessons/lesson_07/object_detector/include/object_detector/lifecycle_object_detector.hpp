@@ -21,6 +21,8 @@ public:
             rclcpp::NodeOptions()
     );
 
+    ~LifecycleObjectDetector() override;
+
 private:
     using CallbackReturn = rclcpp_lifecycle::node_interfaces::
         LifecycleNodeInterface::CallbackReturn;
@@ -29,15 +31,30 @@ private:
     using Image = sensor_msgs::msg::Image;
     using DetectionArray = vision_msgs::msg::Detection2DArray;
 
+    // load params and NCNN model,
+    // create lifecycle detection pub
     CallbackReturn on_configure(const State & state);
-    CallbackReturn on_activate(const State & state);    
+    // activate publisers
+    // create common subscriber (lifecycle not implemeted yet)
+    // create metrics timer
+    CallbackReturn on_activate(const State & state);   
+    // deactivate publisers
+    // destroy common subscriber (lifecycle not implemeted yet)
+    // destroy metrics timer
     CallbackReturn on_deactivate(const State & state);    
     CallbackReturn on_cleanup(const State & state);    
     CallbackReturn on_shutdown(const State & state);
     CallbackReturn on_error(const State & state);
 
     void on_image(Image::ConstSharedPtr msg);
-    void publish_metrics();
+    void publish_metrics(const std::uint64_t session_id);
+
+    void stop_processing();
+    void release_resources();
+
+    DetectorConfig get_detector_config(
+       const object_detector_parameters::Params & params
+    );
 
     std::shared_ptr<object_detector_parameters::ParamListener> param_listener_;
     
