@@ -11,3 +11,4 @@
 
     show_class_name: true
     show_confidence: true
+    verbose: true

@@ -9,6 +9,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
 find_package(vision_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(generate_parameter_library REQUIRED)
@@ -31,6 +32,7 @@ generate_parameter_library(visualiser_params
 add_library(visualiser_component SHARED
   src/visualiser.cpp
   src/register_component.cpp
+  src/visualiser_core.cpp
 )
 
 target_include_directories(visualiser_component

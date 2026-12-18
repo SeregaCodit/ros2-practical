@@ -40,3 +40,7 @@ visualiser_parameters:
   show_confidence:
     type: bool
     default_value: true
+
+  verbose:
+    type: bool
+    default_value: true
