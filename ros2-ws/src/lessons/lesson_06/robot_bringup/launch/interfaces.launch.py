@@ -71,6 +71,18 @@ def generate_launch_description():
                         ("state_publisher", remaps.arming_state)
                     ],
                     parameters=[params]
+                ),
+
+                Node(
+                    package="arming_state_adapter",
+                    executable="arming_state_adapter",
+                    namespace="adapters/state",
+                    name="arming_state_adapter",
+                    remappings=[
+                        ("trigger", remaps.cv_system_trigger),
+                        ("arming_state", remaps.arming_state)
+                    ],
+                    parameters=[params]
                 )
 
             ]

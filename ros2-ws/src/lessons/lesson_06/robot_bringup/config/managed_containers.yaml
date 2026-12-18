@@ -1,0 +1,10 @@
+/**/subsystem/cv/cv_system_manager:
+  ros__parameters:
+    # container and manifest files willl be specified in launch file 
+    # container_name: "/robot_01/subsystem/cv/component_container"
+
+    poll_period_ms: 50
+    control_timeout_ms: 2000
+
+    operation_timeout_ms: 5000
+    inventory_period_ms: 1500

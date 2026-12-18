@@ -11,8 +11,6 @@ ros2-ws/log/
 __pycache__/
 *.pyc
 
-# Editor
-.vscode/
 
 # Temporary files
 *.swp

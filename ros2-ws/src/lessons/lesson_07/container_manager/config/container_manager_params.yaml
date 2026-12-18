@@ -1,0 +1,43 @@
+container_manager_parameters:
+  
+  container_name:
+    type: string
+    default_value: ""
+    read_only: true
+    validation:
+      not_empty<>: []
+
+  manifest_file:
+    type: string
+    default_value: ""
+    read_only: true
+    validation:
+      not_empty<>: []
+
+  poll_period_ms:
+    type: int
+    default_value: 50
+    read_only: true
+    validation:
+      bounds<>: [10, 500]
+
+  control_timeout_ms:
+    type: int
+    default_value: 1500
+    read_only: true
+    validation:
+      bounds<>: [200, 30000]
+
+  operation_timeout_ms:
+    type: int
+    default_value: 5000
+    read_only: true
+    validation:
+      bounds<>: [100, 60000]
+
+  inventory_period_ms:
+    type: int
+    default_value: 1000
+    read_only: true
+    validation:
+      bounds<>: [100, 10000]
