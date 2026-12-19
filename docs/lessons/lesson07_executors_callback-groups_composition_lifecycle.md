@@ -970,3 +970,18 @@ ros2 interface show \
     lifecycle_msgs/srv/GetState
 ```
 
+add lifecycle visualiser - [commit](https://github.com/SeregaCodit/ros2-practical/pull/11/changes/109e8df5f79569100de55d3f16e08fe99e49a7c3)
+
+for attaching the visualiser to the container:
+```bash
+ros2 launch visualiser \
+    lifecycle_detection_visualiser.launch.py \
+    container_fqn:=/test/cv_container \
+    namespace:=/test \
+    image_topic:=/test/camera_01/image_raw \
+    detection_result_topic:=/test/object_detector/result
+```
+
+manage node's lifecycle and `RosGraph`.
+
+## LifecycleManager
