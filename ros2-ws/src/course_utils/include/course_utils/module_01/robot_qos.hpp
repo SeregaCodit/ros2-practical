@@ -79,5 +79,13 @@ namespace robot_qos{
         .reliable()
         .transient_local();
     }
+
+    inline rclcpp::Qos agregated_lifecycle_qos(){
+        return rclcpp::QoS(
+            rclcpp::KeepLast(1)
+        )
+        .reliable()
+        .transient_local();
+    }
     
 } // namespace robot_qos

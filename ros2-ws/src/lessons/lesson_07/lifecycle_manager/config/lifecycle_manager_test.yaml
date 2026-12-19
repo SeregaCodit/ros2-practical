@@ -1,0 +1,13 @@
+/test/lifecycle_manager:
+  ros__parameters:
+
+    managed_nodes:
+      - /test/visualiser
+      - /test/object_detector
+
+    poll_period_ms: 50
+    control_timeout_ms: 1000
+    operation_timeout_ms: 5000
+    state_check_period_ms: 1000
+
+    autoconfigure: true

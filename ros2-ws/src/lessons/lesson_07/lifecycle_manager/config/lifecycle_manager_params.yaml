@@ -1,0 +1,42 @@
+lifecycle_manager_parameters:
+  managed_nodes:
+    type: string_array
+    default_value: []
+    read_only: true
+    description: >
+      Managed lifecycle nodes in activation order.
+    validation:
+      not_empty<>: []
+
+  poll_period_ms:
+    type: int
+    default_value: 50
+    read_only: true
+    validation:
+      gt<>: [0]
+
+  control_timeout_ms:
+    type: int
+    default_value: 1000
+    read_only: true
+    validation:
+      gt<>: [0]
+
+  operation_timeout_ms:
+    type: int
+    default_value: 5000
+    read_only: true
+    validation:
+      gt<>: [0]
+
+  state_check_period_ms:
+    type: int
+    default_value: 1000
+    read_only: true
+    validation:
+      gt<>: [0]
+
+  autoconfigure:
+    type: bool
+    default_value: true
+    read_only: true

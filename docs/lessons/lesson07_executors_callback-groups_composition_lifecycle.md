@@ -985,3 +985,14 @@ ros2 launch visualiser \
 manage node's lifecycle and `RosGraph`.
 
 ## LifecycleManager
+available standart services for for `lifecycle nodes` managment:
+
+| Service | Interface |
+| :--- | :--- |
+| `~/get_state` | `lifecycle_msgs/srv/GetState` |
+| `~/change_state` | `lifecycle_msgs/srv/ChangeState` |
+| `~/get_available_states` | `lifecycle_msgs/srv/GetAvailableStates` |
+| `~/get_available_transitions` | `lifecycle_msgs/srv/GetAvailableTransitions` |
+| `~/get_transition_graph` | `lifecycle_msgs/srv/GetAvailableTransitions` |
+
+

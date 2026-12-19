@@ -1,0 +1,4 @@
+string node_name
+lifecycle_msgs/State state
+bool reachable
+builtin_interfaces/Time last_update
