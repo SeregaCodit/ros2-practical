@@ -30,9 +30,10 @@ generate_parameter_library(visualiser_params
 )
 
 add_library(visualiser_component SHARED
-  src/visualiser.cpp
-  src/register_component.cpp
   src/visualiser_core.cpp
+  src/visualiser.cpp
+  src/lifecycle_visualiser.cpp
+  src/register_component.cpp
 )
 
 target_include_directories(visualiser_component
@@ -44,6 +45,7 @@ target_include_directories(visualiser_component
 target_link_libraries(visualiser_component
   PUBLIC
     rclcpp::rclcpp
+    rclcpp_lifecycle::rclcpp_lifecycle
     ${sensor_msgs_TARGETS}
     ${vision_msgs_TARGETS}
     message_filters::message_filters
@@ -59,6 +61,7 @@ target_link_libraries(visualiser_component
 rclcpp_components_register_nodes(
   visualiser_component
   "visualiser::DetectionVisualiser"
+  "visualiser::LifecycleDetectionVisualiser"
 )
 
 # STANDALONE EXECUTABLE

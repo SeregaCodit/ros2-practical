@@ -1,5 +1,3 @@
-// TODO: fix incapsulation and metrics
-
 #include "visualiser/visualiser_core.hpp"
 
 #include <utility>
@@ -7,7 +5,6 @@
 #include <cmath>
 #include <iomanip>
 #include <sstream>
-#include <format>
 #include <format>
 #include <stdexcept>
 #include <vector>
@@ -95,12 +92,12 @@ void DetectionVisualiserCore::draw_detections(
             continue;
         }
 
-        const auto bbox = detection.bbox;
+        const auto & bbox = detection.bbox;
 
-        const double cx = bbox.center.position.x;
-        const double cy = bbox.center.position.y;
-        const double width = bbox.size_x;
-        const double height = bbox.size_y;
+        const double & cx = bbox.center.position.x;
+        const double & cy = bbox.center.position.y;
+        const double & width = bbox.size_x;
+        const double & height = bbox.size_y;
 
         if (
             !std::isfinite(cx) ||
@@ -230,7 +227,7 @@ auto DetectionVisualiserCore::render(
 
     if (image->header.frame_id != detections->header.frame_id){
         throw std::runtime_error(
-            "Image and detections headers missmatch"
+            "Image and detections headers mismatch"
         );
     }
 
@@ -244,7 +241,7 @@ auto DetectionVisualiserCore::render(
 
     if (cv_image->image.empty()){
         throw std::runtime_error(
-            "recived empty image"
+            "Received empty image"
         );
     }
 
@@ -297,14 +294,14 @@ auto DetectionVisualiserCore::render(
         encoding_finished - encoding_started
     ).count();
 
-    const double callback_ms = std::chrono::duration<double, std::milli>(
+    const double render_ms = std::chrono::duration<double, std::milli>(
         callback_finished - callback_started
     ).count();
 
     update_metrics(
         drawing_ms,
         encoding_ms,
-        callback_ms
+        render_ms
     );
 
     return output;
@@ -327,7 +324,7 @@ void DetectionVisualiserCore::reset_metrics_window()
 
     drawing_sum_ms_ = 0.0;
     encoding_sum_ms_ = 0.0;
-    callback_sum_ms_ = 0.0;
+    render_sum_ms_ = 0.0;
 
     window_started_ = Clock::now();
 }
@@ -336,13 +333,13 @@ void DetectionVisualiserCore::reset_metrics_window()
 void DetectionVisualiserCore::update_metrics(
         double drawing_ms,
         double encoding_ms,
-        double callback_ms
+        double render_ms
 ){
     ++window_frames_;
 
     drawing_sum_ms_ += drawing_ms;
     encoding_sum_ms_ += encoding_ms;
-    callback_sum_ms_ += callback_ms;
+    render_sum_ms_ += render_ms;
 
     const auto now = Clock::now();
 
@@ -361,13 +358,13 @@ void DetectionVisualiserCore::update_metrics(
         "FPS={:.2f} | "
         "drawing={:.2f} ms | "
         "encoding={:.2f} ms | "
-        "callback={:.2f} ms | "
+        "render={:.2f} ms | "
         "processed={} | failed={} | "
         "dropped={}",
         fps,
         drawing_sum_ms_ / frames,
         encoding_sum_ms_ / frames,
-        callback_sum_ms_ / frames,
+        render_sum_ms_ / frames,
         processed_frames_,
         failed_frames_,
         dropped_frames_

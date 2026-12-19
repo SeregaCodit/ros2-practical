@@ -6,6 +6,7 @@
 #include <string>
 #include <unordered_map>
 #include <functional>
+#include <cstddef>
 
 #include <sensor_msgs/msg/image.hpp>
 #include <sensor_msgs/msg/compressed_image.hpp>
@@ -17,7 +18,12 @@
 
 
 namespace visualiser {
-    class DetectionVisualiserCore final
+
+/**
+ * Not thread-safe.
+ * All public operations must be externally serialized.
+ */
+class DetectionVisualiserCore final
 {
 public:
     using MetricsCallback = std::function<void(const std::string &)>;
@@ -26,9 +32,9 @@ public:
     using DetectionArray = vision_msgs::msg::Detection2DArray;
     using Clock = std::chrono::steady_clock;
     using Params = visualiser_parameters::Params;
-
+    
     explicit DetectionVisualiserCore(
-        const std::string & metadate_path,
+        const std::string & metadata_path,
         MetricsCallback = {}
     );
 
@@ -44,7 +50,6 @@ public:
 
     void reset_metrics();
     
-    Clock::time_point window_started_{Clock::now()};
     
     private:
     void load_classnames(
@@ -54,12 +59,12 @@ public:
     void update_metrics(
         double drawing_ms,
         double encoding_ms,
-        double callback_ms
+        double render_ms
         
     );
     
     void reset_metrics_window();
-
+    
     MetricsCallback metrics_callback_;
     
     std::string get_classname(const std::string & class_id);
@@ -70,6 +75,7 @@ public:
         const Params & params
     );
     
+    Clock::time_point window_started_{Clock::now()};
     std::unordered_map<std::string, std::string> class_names_;
 
     std::uint64_t processed_frames_{0};
@@ -79,7 +85,7 @@ public:
 
     double drawing_sum_ms_{0.0};
     double encoding_sum_ms_{0.0};
-    double callback_sum_ms_{0.0};
+    double render_sum_ms_{0.0};
 
     cv::Mat drawing_buffer_;
 

@@ -9,12 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include <cv_bridge/cv_bridge.hpp>
 #include <sensor_msgs/image_encodings.hpp>
-
-
-
-// #include <yaml-cpp/yaml.h>
 
 #include <course_utils/module_01/robot_qos.hpp>
 
@@ -41,14 +36,9 @@ DetectionVisualiser::DetectionVisualiser(
                 return;
             }
 
-            RCLCPP_INFO(
-                get_logger(),
-                "%s",
-                message.c_str()
-            );
+            RCLCPP_INFO(get_logger(), "%s", message.c_str());
         }
     );
-
 
     processed_image_pub_ = create_publisher<CompressedImage>(
         "processed_image",
@@ -82,7 +72,7 @@ DetectionVisualiser::DetectionVisualiser(
         this
     );
     
-    core_->window_started_ = Clock::now();
+    core_->reset_metrics();
 
     RCLCPP_INFO(
         get_logger(),
@@ -99,19 +89,19 @@ void DetectionVisualiser::on_sync(
     const Image::ConstSharedPtr & image,
     const DetectionArray::ConstSharedPtr & detections
 ){
-    // drop frame if newest aready published
-    const rclcpp::Time stamp(image->header.stamp);
-
-    if (last_published_stamp_ &&
-        stamp <= *last_published_stamp_
-    ){
-        core_->record_drop();
-        return;
-    }
-
-    const auto params = param_listener_->get_params();
-    
     try{
+        // drop frame if newest aready published
+        const rclcpp::Time stamp(image->header.stamp);
+
+        if (last_published_stamp_ &&
+            stamp <= *last_published_stamp_
+        ){
+            core_->record_drop();
+            return;
+        }
+
+        const auto params = param_listener_->get_params();
+    
         auto output = core_->render(
             image,
             detections,
@@ -121,7 +111,6 @@ void DetectionVisualiser::on_sync(
         processed_image_pub_->publish(std::move(output));
 
         last_published_stamp_ = stamp;
-        
 
     }  catch (const std::exception & ex) {
 

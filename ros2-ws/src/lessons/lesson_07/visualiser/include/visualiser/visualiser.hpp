@@ -14,7 +14,7 @@
 #include <message_filters/synchronizer.hpp>
 #include <message_filters/sync_policies/exact_time.hpp>
 
-#include <opencv2/core.hpp>
+// #include <opencv2/core.hpp>
 
 #include "visualiser/visualiser_params.hpp"
 #include "visualiser/visualiser_core.hpp"
@@ -35,35 +35,35 @@ private:
     using CompressedImage = sensor_msgs::msg::CompressedImage;
     using DetectionArray = vision_msgs::msg::Detection2DArray;
 
-    using SyncPolicy = message_filters::sync_policies::ExactTime<
-        Image,
-        DetectionArray>;
-    using Synchronizer = message_filters::Synchronizer<SyncPolicy>;
-
     using Clock = std::chrono::steady_clock;
     using Params = visualiser_parameters::Params;
-
+    
     void on_sync(
         const Image::ConstSharedPtr & image,
         const DetectionArray::ConstSharedPtr & detections
     );
-
-    void log_metrics();
-
+    
     std::shared_ptr<visualiser_parameters::ParamListener> param_listener_;
-
+    
     rclcpp::Publisher<CompressedImage>::SharedPtr processed_image_pub_;
-
-    message_filters::Subscriber<Image> image_sub_;
-    message_filters::Subscriber<DetectionArray> detection_sub_;
-
-    std::unique_ptr<Synchronizer> synchronizer_;
-
-    std::optional<rclcpp::Time> last_published_stamp_;
-
+    
     std::unique_ptr<DetectionVisualiserCore> core_;
-
-
+    
+    std::optional<rclcpp::Time> last_published_stamp_;
+    
+    message_filters::Subscriber<Image> image_sub_;
+    
+    message_filters::Subscriber<DetectionArray> detection_sub_;
+    
+    using SyncPolicy = message_filters::sync_policies::ExactTime<
+    Image,
+    DetectionArray>;
+    
+    using Synchronizer = message_filters::Synchronizer<SyncPolicy>;
+    
+    std::unique_ptr<Synchronizer> synchronizer_;
+    
+    
 };
 
 } // namespace visualiser
