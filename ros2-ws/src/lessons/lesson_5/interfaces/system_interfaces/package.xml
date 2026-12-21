@@ -8,6 +8,8 @@
   <license>Apache-2.0</license>
 
   <depend>builtin_interfaces</depend>
+  <depend>std_msgs</depend>
+  <depend>lifecycle_msgs</depend>
 
 
   <buildtool_depend>ament_cmake</buildtool_depend>
