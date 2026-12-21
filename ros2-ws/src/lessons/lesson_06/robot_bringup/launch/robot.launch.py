@@ -19,6 +19,7 @@ def generate_launch_description():
     safety_params = LaunchConfiguration("safety_params")
     subsystems_params = LaunchConfiguration("subsystems_params")
     cv_container_params = LaunchConfiguration("cv_container_params")
+    cv_lifecycle_params = LaunchConfiguration("cv_lifecycle_params")
 
     package_share = FindPackageShare("robot_bringup")
 
@@ -66,7 +67,8 @@ def generate_launch_description():
             default_value="process",
             choices=[
                 "process",
-                "container"
+                "container",
+                "lifecycle"
             ],
             description="CV subsystem management backend"
         ),
@@ -101,6 +103,11 @@ def generate_launch_description():
             description="Params configuration for cv managed_container subsystem"
         ),
 
+        DeclareLaunchArgument(
+            "cv_lifecycle_params",
+            default_value=get_default_params("managed_lifecycle.yaml"),
+            description=("Parameters for CV lifecycle management"),
+        ),
 
         include_launch("hardware.launch.py", params=hardware_params),
         include_launch("safety.launch.py", params=safety_params),
@@ -120,6 +127,14 @@ def generate_launch_description():
             params=cv_container_params,
             condition=IfCondition(
                 EqualsSubstitution(cv_manager_type, "container")
+            ),
+        ),
+
+        include_launch(
+            "cv_managed_lifecycle.launch.py",
+            params=cv_lifecycle_params,
+            condition=IfCondition(
+                EqualsSubstitution(cv_manager_type, "lifecycle")
             ),
         ),
 

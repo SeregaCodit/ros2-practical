@@ -1,0 +1,9 @@
+/**/subsystem/cv/cv_system_manager:
+  ros__parameters:
+
+    # managed_nodes are provided by the launch file
+    poll_period_ms: 50
+    control_timeout_ms: 2000
+    operation_timeout_ms: 5000
+    state_check_period_ms: 1000
+    autoconfigure: true

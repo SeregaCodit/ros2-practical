@@ -94,6 +94,7 @@ class tof_sensor_parameters:
 
         def update(self, parameters):
             updated_params = self.get_params()
+            any_param_updated = False
 
             for param in parameters:
                 if param.name == self.prefix_ + "publish_rate_hz":
@@ -101,6 +102,7 @@ class tof_sensor_parameters:
                     if validation_result:
                         return SetParametersResult(successful=False, reason=validation_result)
                     updated_params.publish_rate_hz = param.value
+                    any_param_updated = True
                     self.logger_.debug(param.name + ": " + param.type_.name + " = " + str(param.value))
 
                 if param.name == self.prefix_ + "frame_id":
@@ -108,14 +110,16 @@ class tof_sensor_parameters:
                     if validation_result:
                         return SetParametersResult(successful=False, reason=validation_result)
                     updated_params.frame_id = param.value
+                    any_param_updated = True
                     self.logger_.debug(param.name + ": " + param.type_.name + " = " + str(param.value))
 
 
 
-            updated_params.stamp_ = self.clock_.now()
-            self.update_internal_params(updated_params)
-            if self.user_callback:
-                self.user_callback(self.get_params())
+            if any_param_updated:
+                updated_params.stamp_ = self.clock_.now()
+                self.update_internal_params(updated_params)
+                if self.user_callback:
+                    self.user_callback(self.get_params())
             return SetParametersResult(successful=True)
 
         def update_internal_params(self, updated_params):
@@ -125,7 +129,7 @@ class tof_sensor_parameters:
             updated_params = self.get_params()
             # declare all parameters and give default values to non-required ones
             if not self.node_.has_parameter(self.prefix_ + "publish_rate_hz"):
-                descriptor = ParameterDescriptor(description=r"Sensor messages publishing frequency in hertzes", read_only = True)
+                descriptor = ParameterDescriptor(description="Sensor messages publishing frequency in hertzes", read_only = True)
                 descriptor.integer_range.append(IntegerRange())
                 descriptor.integer_range[-1].from_value = 1
                 descriptor.integer_range[-1].to_value = 20
@@ -133,7 +137,7 @@ class tof_sensor_parameters:
                 self.node_.declare_parameter(self.prefix_ + "publish_rate_hz", parameter, descriptor)
 
             if not self.node_.has_parameter(self.prefix_ + "frame_id"):
-                descriptor = ParameterDescriptor(description=r"Name of link", read_only = True)
+                descriptor = ParameterDescriptor(description="Name of link", read_only = True)
                 parameter = updated_params.frame_id
                 self.node_.declare_parameter(self.prefix_ + "frame_id", parameter, descriptor)
 
