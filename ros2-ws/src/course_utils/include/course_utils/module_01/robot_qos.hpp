@@ -80,7 +80,7 @@ namespace robot_qos{
         .transient_local();
     }
 
-    inline rclcpp::Qos agregated_lifecycle_qos(){
+    inline rclcpp::QoS aggregated_lifecycle_qos(){
         return rclcpp::QoS(
             rclcpp::KeepLast(1)
         )
