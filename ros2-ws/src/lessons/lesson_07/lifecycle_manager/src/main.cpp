@@ -8,19 +8,22 @@
 int main(int argc, char ** argv)
 {
     int result = 0;
+
     rclcpp::init(argc, argv);
 
-    try{
+    try {
         auto node =
-            std::make_shared<rclcpp::Node>("lifecycle_manager");
+            std::make_shared<lifecycle_manager::LifecycleManager>();
 
         rclcpp::spin(node);
-    } catch (const std::exception & ex){
+    }
+    catch (const std::exception & ex) {
         RCLCPP_FATAL(
             rclcpp::get_logger("lifecycle_manager"),
             "Fatal error: %s",
-            ex.what());
-        
+            ex.what()
+        );
+
         result = 1;
     }
 

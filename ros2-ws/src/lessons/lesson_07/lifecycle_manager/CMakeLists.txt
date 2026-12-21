@@ -22,6 +22,7 @@ generate_parameter_library(lifecycle_manager_params
 add_executable(lifecycle_manager
   src/main.cpp
   src/lifecycle_manager.cpp
+  src/lifecycle_client.cpp
 )
 
 
@@ -49,7 +50,7 @@ install(
 
 
 install(
-  DIRECTORY config
+  DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}
 )
 
