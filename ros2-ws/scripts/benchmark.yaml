@@ -1,0 +1,59 @@
+benchmark:
+
+  managers:
+    - process
+    - container
+    - lifecycle
+
+  ncnn_threads:
+    min: 1
+    max: 4
+
+  inference_workers:
+    min: 1
+    max: 4
+
+  intra_process_comms:
+    - false
+    - true
+
+  repetitions: 1
+
+  timing:
+
+    # Separate, unmeasured session before the test matrix
+    initial_warmup_sec: 120
+
+    # Warmup before every measured session
+    warmup_sec: 30
+
+    # Duration of measurement
+    test_duration_sec: 180
+
+    # Rest after shutting down the robot system
+    cooldown_sec: 60
+
+  timeouts:
+
+    # Waiting for robot bringup and control readiness
+    startup_sec: 45
+
+    # Waiting for ARM and first CV messages
+    activation_sec: 30
+
+    # Maximum allowed gap between CV messages
+    stream_stall_sec: 10
+
+    # Time allowed for graceful shutdown
+    shutdown_sec: 30
+
+  retry:
+
+    # Total number of attempts including the first one
+    max_attempts: 3
+
+    delay_sec: 10
+
+  output:
+
+    directory: benchmark_results
