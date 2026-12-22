@@ -20,6 +20,9 @@ def generate_launch_description():
     subsystems_params = LaunchConfiguration("subsystems_params")
     cv_container_params = LaunchConfiguration("cv_container_params")
     cv_lifecycle_params = LaunchConfiguration("cv_lifecycle_params")
+    cv_manifest = LaunchConfiguration("cv_manifest")
+    cv_detector_params = LaunchConfiguration("cv_detector_params")
+    cv_intra_process_comms = LaunchConfiguration("cv_intra_process_comms")
 
     package_share = FindPackageShare("robot_bringup")
 
@@ -33,25 +36,34 @@ def generate_launch_description():
         ])
 
     def include_launch(
-            filename: str, 
-            params: LaunchConfiguration, 
-            condition = None
+        filename: str,
+        params: LaunchConfiguration,
+        condition=None,
+        extra_arguments=None,
     ) -> GroupAction:
-        # use group action scoped=true for insure subsustems params are isolated
+
+        arguments = {
+            "params": params,
+            "namespace": robot_ns,
+        }
+
+        if extra_arguments:
+            arguments.update(extra_arguments)
+
         return GroupAction(
             scoped=True,
             condition=condition,
             actions=[
                 IncludeLaunchDescription(
                     PythonLaunchDescriptionSource(
-                        PathJoinSubstitution([launch_dir, filename]),
+                        PathJoinSubstitution([
+                            launch_dir,
+                            filename,
+                        ])
                     ),
-                    launch_arguments={
-                        "params": params,
-                        "namespace": robot_ns
-                    }.items()
+                    launch_arguments=arguments.items(),
                 )
-            ]
+            ],
         )
     
         
@@ -109,6 +121,29 @@ def generate_launch_description():
             description=("Parameters for CV lifecycle management"),
         ),
 
+        DeclareLaunchArgument(
+            "cv_manifest",
+            default_value=get_default_params("cv_components.manifest.yaml"),
+        ),
+
+        DeclareLaunchArgument(
+            "cv_detector_params",
+            default_value=PathJoinSubstitution([
+                FindPackageShare("object_detector"),
+                "config",
+                "object_detector.yaml",
+            ]),
+        ),
+
+        DeclareLaunchArgument(
+            "cv_intra_process_comms",
+            default_value="true",
+            choices=[
+                "true",
+                "false",
+            ],
+        ),
+
         include_launch("hardware.launch.py", params=hardware_params),
         include_launch("safety.launch.py", params=safety_params),
         include_launch("interfaces.launch.py", params=interfaces_params),
@@ -126,16 +161,29 @@ def generate_launch_description():
             "cv_managed_container.launch.py",
             params=cv_container_params,
             condition=IfCondition(
-                EqualsSubstitution(cv_manager_type, "container")
+                EqualsSubstitution(
+                    cv_manager_type,
+                    "container"
+                )
             ),
+            extra_arguments={
+                "manifest": cv_manifest,
+            },
         ),
 
         include_launch(
             "cv_managed_lifecycle.launch.py",
             params=cv_lifecycle_params,
             condition=IfCondition(
-                EqualsSubstitution(cv_manager_type, "lifecycle")
+                EqualsSubstitution(
+                    cv_manager_type,
+                    "lifecycle"
+                )
             ),
+            extra_arguments={
+                "detector_params": cv_detector_params,
+                "intra_process_comms": cv_intra_process_comms,
+            },
         ),
 
     ])

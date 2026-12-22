@@ -73,6 +73,10 @@ def launch_setup(context: LaunchContext):
         ).perform(context)
     )
 
+    detector_params = LaunchConfiguration(
+        "detector_params"
+    ).perform(context)
+
     intra_process_comms = LaunchConfiguration(
         "intra_process_comms"
     ).perform(context)
@@ -169,6 +173,7 @@ def launch_setup(context: LaunchContext):
             "namespace": cv_namespace,
             "node_name": detector_name,
             "image_topic": image_topic,
+            "params_file": detector_params,
             "intra_process_comms": intra_process_comms,
         },
     )
@@ -254,6 +259,15 @@ def generate_launch_description():
             "params",
             default_value=default_params_file,
             description="Lifecycle manager parameters",
+        ),
+
+        DeclareLaunchArgument(
+            "detector_params",
+            default_value=PathJoinSubstitution([
+                FindPackageShare("object_detector"),
+                "config",
+                "object_detector.yaml",
+            ]),
         ),
 
         DeclareLaunchArgument(

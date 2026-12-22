@@ -19,3 +19,4 @@ __pycache__/
 # Linux core dumps
 /core
 core.[0-9]*
+ros2-ws/benchmark_results/
