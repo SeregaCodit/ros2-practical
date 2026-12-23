@@ -996,3 +996,167 @@ available standart services for for `lifecycle nodes` managment:
 | `~/get_transition_graph` | `lifecycle_msgs/srv/GetAvailableTransitions` |
 
 
+| Property | Process | Container | Lifecycle |
+| :--- | :--- | :--- | :--- |
+| Separate manager process | Yes | Yes | Yes |
+| Persistent component container | No | Yes | Yes |
+| Components before ARM | Absent | Absent | Loaded |
+| Camera before ARM | Stopped | Absent | Active |
+| NCNN before ARM | Not loaded | Not loaded | Loaded |
+| ARM | Start process | LoadNode | Activate |
+| DISARM | Stop process | UnloadNode | Deactivate |
+| IPC for CV pipeline | No | Yes | Yes |
+| Trigger contract | Shared | Shared | Shared |
+
+## benchmark tests
+```bash
+sudo apt update
+
+sudo apt install -y \
+    python3-psutil \
+    python3-yaml
+```
+
+```bash
+chmod +x scripts/benchmark.py
+```
+check combinations count
+```bash
+python3 scripts/benchmark.py --dry-run
+```
+
+test config - [benchmark.yaml](../../ros2-ws/scripts/benchmark.yaml)
+
+### Benchmark results and conclusions [bencmark_results.csv](../../ros2-ws/src/lessons/lesson_07/benchmark/bencmark_results.csv)
+![fps_heatmaps](../attachments/images/lesson_07_benchmark_plots/01_fps_heatmaps.png)
+![p50_heatmaps](../attachments/images/lesson_07_benchmark_plots/02_p50_heatmaps.png)
+![p95_heatmaps](../attachments/images/lesson_07_benchmark_plots/03_p95_heatmaps.png)
+![cpu_heatmaps](../attachments/images/lesson_07_benchmark_plots/04_cpu_heatmaps.png)
+
+
+A total of 80 configurations were evaluated on `Raspberry Pi 4B`, covering three subsystem management strategies, different `NCNN` thread counts, inference worker counts, and `intra-process communication` settings. **The optimal configuration** across all five deployment variants was **2 NCNN threads and 1 inference** worker, providing both the **highest visualisation** throughput and the **lowest P95 end-to-end latency** within each variant. **The best overall result** was achieved with `ContainerManager` and `IPC enabled`, reaching **7.405 FPS** with a visualisation `P50 latency` of **226.7 ms** and `P95 latency` of **276.4 ms** at **71.5% CPU utilisation**. Increasing the number of inference workers beyond one generally increased CPU utilisation and end-to-end latency without providing a consistent throughput improvement. **IPC improved visualisation throughput and reduced `P95` latency in all 32 matched comparisons**. `LifecycleManager` with `IPC` enabled achieved **7.094 FPS** and a `P95` latency of **284.2 ms** using the optimal thread configuration. Under this configuration, `LifecycleManager` delivered the `first processed image` approximately **5.1 times faster** after the activation trigger than `ContainerManager`. `ProcessManager` exhibited lower visualisation throughput and significantly longer shutdown times. `LifecycleManager` with `IPC` enabled offers the **preferred balance** for frequently activated CV subsystems, while `ContainerManager` achieved the **highest steady-state performance** in this benchmark.
+___
+
+### impact of inference workers
+![workers_scaling](../attachments/images/lesson_07_benchmark_plots/05_workers_scaling.png)
+Medians for each worker count across all 80 experiments:
+
+| Workers | Visualiser FPS | P95 latency, ms | CPU |
+| :--- | :--- | :--- | :--- |
+| 1 | 6.353 | 306.55 | 72.4% |
+| 2 | 6.480 | 460.42 | 85.2% |
+| 3 | 6.061 | 640.48 | 95.2% |
+| 4 | 4.883 | 826.57 | 98.6% |
+
+When scaling from one to four workers:
+- Median P95 latency increased by approximately 2.7x.
+- CPU usage rose by 26.2 percentage points.
+- Median Visualiser FPS decreased by 23.1%.
+
+This effect is particularly evident when fixed at two NCNN threads:
+
+| NCNN threads | Workers | Visualiser FPS | P95, ms | CPU |
+| :--- | :--- | :--- | :--- | :--- |
+| 2 | 1 | 6.917 | 284.16 | 72.1% |
+| 2 | 2 | 6.483 | 445.67 | 94.5% |
+| 2 | 3 | 6.244 | 633.36 | 95.7% |
+| 2 | 4 | 5.011 | 821.41 | 99.2% |
+
+The results align with the hypothesis of thread oversubscription, CPU contention, and processor cache thrashing. Pinpointing the exact root causes would require additional profiling with `perf`.
+
+Simply implementing concurrent inference does not guarantee a performance gain.
+___
+### impact of IPC
+![ipc_impact](../attachments/images/lesson_07_benchmark_plots/06_ipc_impact.png)
+We obtained 16 pairs for ContainerManager and 16 pairs for LifecycleManager.
+
+| Metric | Container + IPC | Lifecycle + IPC |
+| :--- | :--- | :--- |
+| Median change in Detector FPS | +0.178 | +0.177 |
+| Median change in Visualiser FPS | +0.223 | +0.189 |
+| Median change in Visualiser P95 | −16.36 ms | −14.65 ms |
+| Median change in CPU | −0.35 pp | −0.45 pp |
+| Median change in Total PSS end | −19.62 MiB | −6.08 MiB |
+| Cases of increased Visualiser FPS | 16/16 | 16/16 |
+| Cases of decreased Visualiser P95 | 16/16 | 16/16 |
+
+Across all 32 paired comparisons, IPC improved Visualiser FPS and P95 latency.
+___
+### Subsystem Management Speed Comparison
+![activation](../attachments/images/lesson_07_benchmark_plots/08_activation.png)
+Medians across 16 configurations for each deployment.
+
+| Manager | Ready, s | Trigger → Detection, ms | Trigger → Image, ms | Shutdown, s |
+| :--- | :--- | :--- | :--- | :--- |
+| Process | 4.31 | 4922 | 5401 | 25.56 |
+| Container | 4.84 | 1806 | 1840 | 7.24 |
+| Container + IPC | 4.55 | 1892 | 1969 | 7.08 |
+| Lifecycle | 8.56 | 537 | 587 | 8.25 |
+| Lifecycle + IPC | 8.51 | 542 | 634 | 8.29 |
+
+This clearly demonstrates the shift of computational overhead from the moment of activation to the pre-initialization phase.
+
+`LifecycleManager` requires more time to reach initial system readiness, but delivers results significantly faster after a trigger.
+
+For the optimal configuration of 2 NCNN threads × 1 worker:
+
+| Manager | Trigger → Detection | Trigger → Image |
+| :--- | :--- | :--- |
+| Process | 5783 ms | 5828 ms |
+| Container | 1700 ms | 1735 ms |
+| Container + IPC | 1732 ms | 1774 ms |
+| Lifecycle | 404 ms | 444 ms |
+| Lifecycle + IPC | 323 ms | 349 ms |
+
+Lifecycle + IPC delivered the first processed image:
+- 16.7x faster than ProcessManager.
+- 5.1x faster than ContainerManager + IPC.
+
+This comparison covers the entire implemented subsystem preparation architecture, including the continuously active camera in the lifecycle deployment.
+___
+### Best configurations
+![deployment](../attachments/images/lesson_07_benchmark_plots/07_deployment.png)
+![resources](../attachments/images/lesson_07_benchmark_plots/09_resources.png)
+![fps_latency](../attachments/images/lesson_07_benchmark_plots/11_fps_latency.png)
+![cpu_latency](../attachments/images/lesson_07_benchmark_plots/12_cpu_latency.png)
+
+| test_id | mode | ncnn_threads | inference_workers | visualiser_fps | visualiser_p95_ms | cpu_avg_pct |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 21 | Container | 2 | 1 | 6.878 | 294.743 | 73.1 |
+| 37 | Container + IPC | 2 | 1 | 7.405 | 276.436 | 71.5 |
+| 53 | Lifecycle | 2 | 1 | 6.917 | 292.736 | 72.9 |
+| 69 | Lifecycle + IPC | 2 | 1 | 7.094 | 284.163 | 72.1 |
+| 5 | Process | 2 | 1 | 4.883 | 279.429 | 61.0 |
+___
+### Which Configuration Should We Choose for the Robot?
+
+```yaml
+/**/object_detector:
+  ros__parameters:
+    num_threads: 2
+    inference_workers: 1
+```
+
+```bash
+ros2 launch robot_bringup robot.launch.py \
+    cv_manager_type:=lifecycle \
+    cv_intra_process_comms:=true
+```
+
+#### Comparison of the Two Finalists
+
+| Metric | Container + IPC | Lifecycle + IPC |
+| :--- | :--- | :--- |
+| Test ID | 37 | 69 |
+| Detector FPS | 7.405 | 7.094 |
+| Visualiser FPS | 7.405 | 7.094 |
+| Detector P50 | 214.15 ms | 218.39 ms |
+| Detector P95 | 263.61 ms | 272.10 ms |
+| Visualiser P50 | 226.73 ms | 231.47 ms |
+| Visualiser P95 | 284.16 ms | 284.16 ms |
+| CPU | 71.5% | 72.1% |
+| Trigger → Image | 1773.58 ms | 348.75 ms |
+| Shutdown | 6.77 s | 8.07 s |
+
+By choosing `LifecycleManager`, we trade approximately 4.2% of peak throughput for an roughly fivefold speedup in readiness after a trigger.
+
