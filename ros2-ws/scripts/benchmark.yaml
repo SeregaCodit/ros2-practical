@@ -22,7 +22,7 @@ benchmark:
   timing:
 
     # Separate, unmeasured session before the test matrix
-    initial_warmup_sec: 120
+    initial_warmup_sec: 300
 
     # Warmup before every measured session
     warmup_sec: 30

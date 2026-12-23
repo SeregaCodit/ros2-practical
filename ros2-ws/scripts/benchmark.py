@@ -30,6 +30,12 @@ from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 from sensor_msgs.msg import CompressedImage
 from vision_msgs.msg import Detection2DArray
+from system_interfaces.msg import (
+    AggregatedLifecycleState,
+)
+from rclpy.parameter_client import (
+    AsyncParameterClient,
+)
 
 
 ROBOT_NS = "/robot_01"
@@ -292,6 +298,72 @@ def generate_cases(cfg):
 # # # # # # # # # # # # # # # # # # # #
 # SESSION CONFIG GENERATION
 # # # # # # # # # # # # # # # # # # # #
+def verify_detector_parameters(
+    monitor,
+    session,
+    case,
+):
+
+    client = AsyncParameterClient(
+        monitor,
+        f"{CV_NS}/object_detector",
+    )
+
+    spin_until(
+        monitor,
+        session,
+        client.services_are_ready,
+        5.0,
+        "Detector parameter services unavailable",
+    )
+
+    future = client.get_parameters([
+        "num_threads",
+        "inference_workers",
+    ])
+
+    spin_until(
+        monitor,
+        session,
+        future.done,
+        5.0,
+        "Detector parameter request timeout",
+    )
+
+    response = future.result()
+
+    if response is None or len(response.values) != 2:
+
+        raise BenchmarkError(
+            "Invalid detector parameter response"
+        )
+
+    actual_threads = (
+        response.values[0].integer_value
+    )
+
+    actual_workers = (
+        response.values[1].integer_value
+    )
+
+    if (
+        actual_threads != case.ncnn_threads
+        or actual_workers != case.inference_workers
+    ):
+
+        raise BenchmarkError(
+            "Detector configuration mismatch. "
+            f"Expected NCNN={case.ncnn_threads}, "
+            f"workers={case.inference_workers}. "
+            f"Actual NCNN={actual_threads}, "
+            f"workers={actual_workers}"
+        )
+
+    print(
+        f"[INFO] Verified NCNN={actual_threads}, "
+        f"workers={actual_workers}",
+        flush=True,
+    )
 
 def prepare_command(case, session_dir):
 
@@ -459,6 +531,25 @@ def read_temperature():
     except (OSError, ValueError):
         return None
 
+# CPU FREQ
+def read_cpu_frequency():
+
+    path = Path(
+        "/sys/devices/system/cpu/cpu0/"
+        "cpufreq/scaling_cur_freq"
+    )
+
+    try:
+
+        return round(
+            int(path.read_text().strip()) / 1000,
+            2,
+        )
+
+    except (OSError, ValueError):
+
+        return None
+    
 # TOTAL PSS
 def read_total_pss():
 
@@ -496,9 +587,6 @@ def read_total_pss():
         return None
 
     return round(total_kib / 1024, 2)
-
-# CPU usage
-psutil.cpu_percent(interval=None)
 
 # P50 AND P95
 def percentile(values, percent):
@@ -621,14 +709,16 @@ class StreamMetrics:
 
 class BenchmarkMonitor(Node):
 
-    def __init__(self):
+    def __init__(self, manager):
 
         super().__init__(
             f"cv_benchmark_{os.getpid()}"
         )
+        self.manager = manager
 
+        self.lifecycle_ready = False
         self.detector = StreamMetrics()
-
+        self.first_active_trigger = None
         self.visualiser = StreamMetrics()
 
         self.measuring = False
@@ -668,6 +758,45 @@ class BenchmarkMonitor(Node):
             )
         )
 
+        if self.manager == "lifecycle":
+
+            self.manager_state_sub = (
+                self.create_subscription(
+                    AggregatedLifecycleState,
+                    f"{ROBOT_NS}/subsystem/cv_system/state",
+                    self.on_manager_state,
+                    1,
+                )
+            )
+
+    def on_manager_state(self, msg):
+
+        from lifecycle_msgs.msg import State
+
+        expected_nodes = {
+            f"{CV_NS}/visualiser",
+            f"{CV_NS}/object_detector",
+        }
+
+        actual_nodes = {
+            node.node_name
+            for node in msg.nodes
+        }
+
+        self.lifecycle_ready = (
+            msg.manager_state
+            == AggregatedLifecycleState.INACTIVE
+
+            and actual_nodes == expected_nodes
+
+            and all(
+                node.reachable
+                and node.state.id
+                == State.PRIMARY_STATE_INACTIVE
+                for node in msg.nodes
+            )
+        )
+
     def on_detector(self, msg):
 
         self.detector.receive(
@@ -686,12 +815,21 @@ class BenchmarkMonitor(Node):
 
     def on_trigger(self, msg):
 
+        current = time.monotonic()
+
+        if (
+            msg.data
+            and self.first_active_trigger is None
+        ):
+            self.first_active_trigger = current
+
         self.trigger = msg.data
 
-        self.last_trigger = time.monotonic()
+        self.last_trigger = current
 
         if self.active_phase and not msg.data:
             self.control_lost = True
+
 
     def ready(self):
 
@@ -705,6 +843,12 @@ class BenchmarkMonitor(Node):
             time.monotonic()
             - self.last_trigger
             > 1.0
+        ):
+            return False
+
+        if (
+            self.manager == "lifecycle"
+            and not self.lifecycle_ready
         ):
             return False
 
@@ -1134,7 +1278,7 @@ def measure(
     ]["stream_stall_sec"]
 
     temp_start = read_temperature()
-
+    freq_start = read_cpu_frequency()
     pss_start = read_total_pss()
 
     # Establish the initial CPU counters.
@@ -1158,7 +1302,7 @@ def measure(
     )
 
     temp_end = read_temperature()
-
+    freq_end = read_cpu_frequency()
     pss_end = read_total_pss()
 
     result = {
@@ -1168,6 +1312,8 @@ def measure(
         "temp_end_c": temp_end,
         "pss_start_mib": pss_start,
         "pss_end_mib": pss_end,
+        "cpu_freq_start_mhz": freq_start,
+        "cpu_freq_end_mhz": freq_end,
     }
 
     result.update(
@@ -1230,7 +1376,7 @@ def run_session(
         directory,
     )
 
-    monitor = BenchmarkMonitor()
+    monitor = BenchmarkMonitor(case.manager)
 
     result = {}
 
@@ -1287,6 +1433,12 @@ def run_session(
 
         monitor.active_phase = True
 
+        verify_detector_parameters(
+            monitor,
+            session,
+            case,
+        )
+
         result["first_detection_ms"] = round(
             (
                 monitor.detector.first_message
@@ -1299,6 +1451,22 @@ def run_session(
             (
                 monitor.visualiser.first_message
                 - activation_start
+            ) * 1000,
+            3,
+        )
+
+        result["trigger_to_detection_ms"] = round(
+            (
+                monitor.detector.first_message
+                - monitor.first_active_trigger
+            ) * 1000,
+            3,
+        )
+
+        result["trigger_to_visualiser_ms"] = round(
+            (
+                monitor.visualiser.first_message
+                - monitor.first_active_trigger
             ) * 1000,
             3,
         )
@@ -1389,6 +1557,8 @@ CSV_COLUMNS = [
     "ipc",
     "repetition",
     "attempt",
+    "cpu_freq_start_mhz",
+    "cpu_freq_end_mhz",
 
     "warmup_sec",
     "duration_sec",
@@ -1413,7 +1583,9 @@ CSV_COLUMNS = [
     "pss_end_mib",
 
     "startup_ready_sec",
+    "trigger_to_detection_ms",
     "first_detection_ms",
+    "trigger_to_visualiser_ms",
     "first_visualiser_ms",
     "shutdown_sec",
 
