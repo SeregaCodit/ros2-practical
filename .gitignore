@@ -11,8 +11,6 @@ ros2-ws/log/
 __pycache__/
 *.pyc
 
-# Editor
-.vscode/
 
 # Temporary files
 *.swp
@@ -21,3 +19,4 @@ __pycache__/
 # Linux core dumps
 /core
 core.[0-9]*
+ros2-ws/benchmark_results/

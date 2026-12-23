@@ -1,0 +1,39 @@
+benchmark:
+
+  managers:
+    - process
+    - container
+    - lifecycle
+
+  ncnn_threads:
+    min: 2
+    max: 2
+
+  inference_workers:
+    min: 1
+    max: 1
+
+  intra_process_comms:
+    - false
+    - true
+
+  repetitions: 1
+
+  timing:
+    initial_warmup_sec: 10
+    warmup_sec: 5
+    test_duration_sec: 15
+    cooldown_sec: 5
+
+  timeouts:
+    startup_sec: 45
+    activation_sec: 30
+    stream_stall_sec: 10
+    shutdown_sec: 30
+
+  retry:
+    max_attempts: 3
+    delay_sec: 5
+
+  output:
+    directory: benchmark_results

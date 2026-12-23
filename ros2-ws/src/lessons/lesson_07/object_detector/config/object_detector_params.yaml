@@ -1,0 +1,111 @@
+object_detector_parameters:
+  model_param_path:
+    type: string
+    default_value: ""
+    read_only: true
+    description: "Absolute path to NCNN model params file"
+
+  model_bin_path:
+    type: string
+    default_value: ""
+    read_only: true
+    description: "Absolute path to NCNN model binary file"
+
+  input_blob:
+    type: string
+    default_value: "in0"
+    read_only: true
+
+  output_blob:
+    type: string
+    default_value: "out0"
+    read_only: true
+
+  input_size:
+    type: int
+    default_value: 320
+    read_only: true
+    description: "Model input size. Check: cat PATH_TO_MPDEL_METADATA/metadata.yaml"
+    validation:
+      bounds<>: [32, 1280]
+    
+  num_classes:
+    type: int
+    default_value: 80
+    read_only: true
+    description: "Count of model classes. 80 for default COCO2017 model. Check for custom model: cat PATH_TO_MPDEL_METADATA/metadata.yaml"
+    validation:
+      gt_eq<>: 1
+  
+  max_detections:
+    type: int
+    default_value: 100
+    read_only: true
+    description: "Maximum detections at one frame"
+    validation:
+      gt_eq<>: 1
+
+  enable_fp16_opt:
+    type: bool
+    default_value: false
+    read_only: true
+    description: "Enable fp16 accuracy"
+  
+  vulcan_compute:
+    type: bool
+    default_value: false
+    read_only: true
+
+  confidence_threshold:
+    type: double
+    default_value: 0.25
+    read_only: false
+    description: "Minimum detection confidence"
+    validation:
+      bounds<>: [0.0, 1.0]
+
+  nms_threshold:
+    type: double
+    default_value: 0.45
+    read_only: false
+    description: "IoU threshold for NMS"
+    validation:
+      bounds<>: [0.0, 1.0]
+
+  verbose:
+    type: bool
+    default_value: true
+    description: "show metrics"
+
+  metrics_pub_period_sec:
+    type: int
+    default_value: 5
+    read_only: true
+    description: "Inference metrics publishing period in seconds"
+    validation:
+      bounds<>: [1, 10]
+
+  # PARALLELISM
+  num_threads:
+    type: int
+    default_value: 2
+    read_only: true
+    description: "Count of threads NCNN model works in. Positive, actually equals a half of CPU cores count"
+    validation:
+      bounds<>: [1, 4]
+
+  inference_workers:
+    type: int
+    default_value: 1
+    read_only: true
+    description: "Maximum number of concurrent inference callbacks"
+    validation:
+      bounds<>: [1, 4]
+
+  executor_threads:
+    type: int
+    default_value: 2
+    description: "Number of threads in the standalone ROS executor"
+    read_only: true
+    validation:
+      bounds<>: [1, 4]

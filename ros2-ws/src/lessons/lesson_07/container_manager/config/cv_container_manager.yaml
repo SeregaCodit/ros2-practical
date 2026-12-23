@@ -1,0 +1,9 @@
+/**/container_manager:
+  ros__parameters:
+
+    container_name: "/cv/component_container"
+    manifest_file: "/ros2-ws/src/lessons/lesson_07/container_manager/config/cv_components.manifest.yaml"
+    poll_period_ms: 50
+    control_timeout_ms: 1500
+    operation_timeout_ms: 5000
+    inventory_period_ms: 1000

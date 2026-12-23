@@ -94,6 +94,7 @@ class battery_voltage_monitor:
 
         def update(self, parameters):
             updated_params = self.get_params()
+            any_param_updated = False
 
             for param in parameters:
                 if param.name == self.prefix_ + "msg_timeout_s":
@@ -101,6 +102,7 @@ class battery_voltage_monitor:
                     if validation_result:
                         return SetParametersResult(successful=False, reason=validation_result)
                     updated_params.msg_timeout_s = param.value
+                    any_param_updated = True
                     self.logger_.debug(param.name + ": " + param.type_.name + " = " + str(param.value))
 
                 if param.name == self.prefix_ + "watchdog_period_s":
@@ -108,14 +110,16 @@ class battery_voltage_monitor:
                     if validation_result:
                         return SetParametersResult(successful=False, reason=validation_result)
                     updated_params.watchdog_period_s = param.value
+                    any_param_updated = True
                     self.logger_.debug(param.name + ": " + param.type_.name + " = " + str(param.value))
 
 
 
-            updated_params.stamp_ = self.clock_.now()
-            self.update_internal_params(updated_params)
-            if self.user_callback:
-                self.user_callback(self.get_params())
+            if any_param_updated:
+                updated_params.stamp_ = self.clock_.now()
+                self.update_internal_params(updated_params)
+                if self.user_callback:
+                    self.user_callback(self.get_params())
             return SetParametersResult(successful=True)
 
         def update_internal_params(self, updated_params):
@@ -125,7 +129,7 @@ class battery_voltage_monitor:
             updated_params = self.get_params()
             # declare all parameters and give default values to non-required ones
             if not self.node_.has_parameter(self.prefix_ + "msg_timeout_s"):
-                descriptor = ParameterDescriptor(description=r"Maximum time period between messges. If no messages fom publisher during this time - failsafe will be applied", read_only = True)
+                descriptor = ParameterDescriptor(description="Maximum time period between messges. If no messages fom publisher during this time - failsafe will be applied", read_only = True)
                 descriptor.floating_point_range.append(FloatingPointRange())
                 descriptor.floating_point_range[-1].from_value = 0.3
                 descriptor.floating_point_range[-1].to_value = 10.0
@@ -133,7 +137,7 @@ class battery_voltage_monitor:
                 self.node_.declare_parameter(self.prefix_ + "msg_timeout_s", parameter, descriptor)
 
             if not self.node_.has_parameter(self.prefix_ + "watchdog_period_s"):
-                descriptor = ParameterDescriptor(description=r"watchdog time to check freshness of voltage sensor message", read_only = True)
+                descriptor = ParameterDescriptor(description="watchdog time to check freshness of voltage sensor message", read_only = True)
                 descriptor.floating_point_range.append(FloatingPointRange())
                 descriptor.floating_point_range[-1].from_value = 0.1
                 descriptor.floating_point_range[-1].to_value = 1.0
