@@ -1008,6 +1008,11 @@ available standart services for for `lifecycle nodes` managment:
 | IPC for CV pipeline | No | Yes | Yes |
 | Trigger contract | Shared | Shared | Shared |
 
+now we can startum the system by command:
+```bash
+ros2 launch robot_bringup robot.launch.py cv_manager_type:=lifecycle
+```
+
 ## benchmark tests
 ```bash
 sudo apt update
